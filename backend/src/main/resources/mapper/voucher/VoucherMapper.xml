@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.voucher.infrastructure.mapper.VoucherMapper">
+
+    <select id="findMaxVoucherNo" resultType="string">
+        SELECT voucher_no
+        FROM vch
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+          AND voucher_no LIKE CONCAT(#{prefix}, '%')
+        ORDER BY CAST(SUBSTRING_INDEX(voucher_no, '-', -1) AS UNSIGNED) DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertVoucher" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO vch
+            (tenant_id, acct_book_id, event_id, template_id, source_type, voucher_no, voucher_word,
+             posting_date, total_debit, total_credit, entry_count, status, summary)
+        VALUES
+            (#{tenantId}, #{acctBookId}, #{eventId}, #{templateId}, 'AUTO', #{voucherNo}, #{voucherWord},
+             #{postingDate}, #{totalDebit}, #{totalCredit}, #{entryCount}, 'GENERATED', #{summary})
+    </insert>
+
+    <insert id="insertEntries">
+        INSERT INTO vch_entry
+            (tenant_id, voucher_id, line_no, summary, account_code, account_name, side, amount,
+             assist_json, rule_code)
+        VALUES
+        <foreach collection="entries" item="e" separator=",">
+            (#{e.tenantId}, #{e.voucherId}, #{e.lineNo}, #{e.summary}, #{e.accountCode}, #{e.accountName},
+             #{e.side}, #{e.amount}, #{e.assistJson}, #{e.ruleCode})
+        </foreach>
+    </insert>
+
+    <select id="findVoucherNoByEventId" resultType="string">
+        SELECT voucher_no
+        FROM vch
+        WHERE tenant_id = #{tenantId} AND event_id = #{eventId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+</mapper>

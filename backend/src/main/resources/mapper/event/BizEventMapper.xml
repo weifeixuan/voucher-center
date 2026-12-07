@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.event.infrastructure.mapper.BizEventMapper">
+
+    <select id="findByKey" resultType="com.example.voucher.module.event.infrastructure.entity.BizEventRow">
+        SELECT id, status, error_msg
+        FROM biz_event
+        WHERE tenant_id = #{tenantId}
+          AND source_system = #{sourceSystem}
+          AND source_event_no = #{sourceEventNo}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_event
+            (tenant_id, source_system, source_event_no, biz_model_code, event_type_code, acct_book_id,
+             doc_type, doc_no, biz_date, amounts_json, dims_json, status, raw_payload)
+        VALUES
+            (#{tenantId}, #{sourceSystem}, #{sourceEventNo}, #{bizModel}, #{eventType}, #{bookId},
+             #{docType}, #{docNo}, #{bizDate}, #{amountsJson}, #{dimsJson}, 'RECEIVED', #{rawPayload})
+    </insert>
+
+    <update id="updateResult">
+        UPDATE biz_event
+        SET status = #{status},
+            matched_template_id = #{matchedTemplateId},
+            error_msg = #{errorMsg},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

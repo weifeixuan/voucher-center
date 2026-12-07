@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.template.infrastructure.mapper.TemplateMapper">
+
+    <select id="findPublishedCandidates"
+            resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
+        SELECT id, acct_book_id, voucher_word, summary_template, match_conditions, priority
+        FROM vch_template
+        WHERE tenant_id = #{tenantId}
+          AND biz_model_code = #{bizModel}
+          AND event_type_code = #{eventType}
+          AND status = 'PUBLISHED'
+          AND (acct_book_id IS NULL OR acct_book_id = #{bookId})
+    </select>
+
+    <select id="findRules"
+            resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRuleRow">
+        SELECT rule_code, line_no, side, subject_source_type, account_code, route_dim_code,
+               amount_source_type, amount_item_code, ratio, fixed_amount, assist_mapping,
+               summary_template, skip_if_zero
+        FROM vch_template_rule
+        WHERE template_id = #{templateId}
+        ORDER BY line_no
+    </select>
+</mapper>

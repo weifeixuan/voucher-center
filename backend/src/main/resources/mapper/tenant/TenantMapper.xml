@@ -7,4 +7,11 @@
         FROM tenant
         WHERE tenant_code = #{tenantCode}
     </select>
+
+    <select id="findByIdForUpdate" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantEntity">
+        SELECT id, tenant_code, tenant_name, status, create_time
+        FROM tenant
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
 </mapper>

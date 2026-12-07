@@ -8,4 +8,6 @@ import org.apache.ibatis.annotations.Param;
 public interface TenantMapper {
 
     TenantEntity findByCode(@Param("tenantCode") String tenantCode);
+
+    TenantEntity findByIdForUpdate(@Param("id") Long id);
 }

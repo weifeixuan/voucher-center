@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.account.infrastructure.mapper.AccountMapper">
+
+    <select id="findBook" resultType="com.example.voucher.module.account.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, target_system, status
+        FROM acct_book
+        WHERE tenant_id = #{tenantId} AND book_code = #{bookCode}
+    </select>
+
+    <select id="lockBook" resultType="com.example.voucher.module.account.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, target_system, status
+        FROM acct_book
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="findAccount" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
+        SELECT account_code, account_name
+        FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND account_code = #{accountCode}
+    </select>
+
+    <select id="findRoute" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
+        SELECT account_code
+        FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+          AND route_dim_code = #{dimCode} AND dim_value_code = #{dimValue}
+    </select>
+</mapper>
