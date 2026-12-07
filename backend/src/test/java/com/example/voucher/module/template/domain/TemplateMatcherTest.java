@@ -52,7 +52,9 @@ class TemplateMatcherTest {
                 condition("PRODUCT", "P01"));
 
         MatchResult result = matcher.match(
-                event("LOAN", "DISBURSED", 1L, Map.of("PRODUCT", "P02")), List.of(candidate));
+                event("LOAN", "DISBURSED", 1L,
+                        Map.of("PRODUCT", new DimensionValue("P02", "个人消费贷"))),
+                List.of(candidate));
 
         assertThat(result).isEqualTo(MatchResult.none());
     }
@@ -110,7 +112,7 @@ class TemplateMatcherTest {
     }
 
     private TemplateMatchInput event(String bizModel, String eventType, Long bookId,
-                                     Map<String, String> dimensions) {
+                                     Map<String, DimensionValue> dimensions) {
         return new TemplateMatchInput(1L, bookId, bizModel, eventType, dimensions);
     }
 

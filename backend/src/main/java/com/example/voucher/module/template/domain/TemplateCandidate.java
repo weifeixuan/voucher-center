@@ -32,8 +32,8 @@ public record TemplateCandidate(Long tenantId, Long templateId, Long bookId, Str
             return false;
         }
         return conditions.stream().allMatch(condition -> {
-            String value = input.dimensionValues().get(condition.dimensionCode());
-            return value != null && condition.allowedValues().contains(value);
+            DimensionValue value = input.dimensionValues().get(condition.dimensionCode());
+            return value != null && condition.allowedValues().contains(value.code());
         });
     }
 }

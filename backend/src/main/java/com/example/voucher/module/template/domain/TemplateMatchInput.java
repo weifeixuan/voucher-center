@@ -12,7 +12,7 @@ import java.util.Map;
  * @param dimensionValues 维度编码到维度值编码的映射
  */
 public record TemplateMatchInput(Long tenantId, Long bookId, String bizModelCode, String eventTypeCode,
-                                 Map<String, String> dimensionValues) {
+                                 Map<String, DimensionValue> dimensionValues) {
 
     public TemplateMatchInput {
         dimensionValues = dimensionValues == null ? Map.of() : Map.copyOf(dimensionValues);
