@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.tenant.infrastructure.mapper.TenantMapper">
+
+    <select id="findByCode" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantEntity">
+        SELECT id, tenant_code, tenant_name, status, create_time
+        FROM tenant
+        WHERE tenant_code = #{tenantCode}
+    </select>
+</mapper>

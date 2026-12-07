@@ -1,0 +1,4 @@
+spring:
+  flyway:
+    # dev profile 额外加载开发种子数据；生产 profile 不会加载 db/dev
+    locations: classpath:db/migration,classpath:db/dev

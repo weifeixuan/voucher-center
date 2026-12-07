@@ -1,12 +1,16 @@
 package com.example.voucher.common.exception;
 
 import com.example.voucher.common.api.ApiResponse;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * 统一异常处理。接口层不需要自己写 try-catch，这里把异常统一转成 {@link ApiResponse}。
@@ -30,6 +34,42 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + " " + error.getDefaultMessage())
                 .findFirst()
                 .orElse("请求参数不合法");
+        return badRequest(message);
+    }
+
+    /** 请求体格式不正确（例如畸形 JSON）：返回 400 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException e) {
+        return badRequest("请求体格式不正确");
+    }
+
+    /** 表单或查询参数绑定失败：返回 400 */
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBindException(BindException e) {
+        String message = e.getFieldErrors().stream()
+                .map(error -> error.getField() + " " + error.getDefaultMessage())
+                .findFirst()
+                .orElse("请求参数不合法");
+        return badRequest(message);
+    }
+
+    /** 约束校验失败（例如 @Min）：返回 400 */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException e) {
+        String message = e.getConstraintViolations().stream()
+                .map(violation -> violation.getPropertyPath() + " " + violation.getMessage())
+                .findFirst()
+                .orElse("请求参数不合法");
+        return badRequest(message);
+    }
+
+    /** 路径或查询参数类型不匹配：返回 400 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return badRequest(e.getName() + " 类型不正确");
+    }
+
+    private ResponseEntity<ApiResponse<Void>> badRequest(String message) {
         return ResponseEntity.badRequest().body(ApiResponse.error(ErrorCode.PARAM_INVALID.code(), message));
     }
 
