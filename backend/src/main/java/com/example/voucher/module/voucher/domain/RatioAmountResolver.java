@@ -16,7 +16,7 @@ public final class RatioAmountResolver implements AmountResolver {
 
     @Override
     public AmountResolution resolve(RuleDefinition rule, AmountContext context) {
-        BigDecimal item = context.input().amounts().get(rule.amountItemCode());
+        BigDecimal item = context.input().amountOf(rule.amountItemCode());
         if (item == null) {
             return AmountResolution.fail(CalculationError.AMOUNT_ITEM_MISSING);
         }

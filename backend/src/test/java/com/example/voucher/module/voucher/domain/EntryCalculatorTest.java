@@ -377,8 +377,11 @@ class EntryCalculatorTest {
     }
 
     private EntryCalculationInput input(Map<String, BigDecimal> amounts, Map<String, DimensionValue> dimensions) {
+        List<AmountItem> items = amounts.entrySet().stream()
+                .map(entry -> new AmountItem(entry.getKey(), entry.getValue()))
+                .toList();
         return new EntryCalculationInput(
-                new TemplateMatchInput(1L, 1L, "LOAN", "DISBURSED", dimensions), amounts);
+                new TemplateMatchInput(1L, 1L, "LOAN", "DISBURSED", dimensions), items);
     }
 
     private CalculatedEntry entry(int lineNo, EntrySide side, String accountCode, String accountName,

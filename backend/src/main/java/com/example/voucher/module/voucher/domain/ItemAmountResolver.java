@@ -15,7 +15,7 @@ public final class ItemAmountResolver implements AmountResolver {
 
     @Override
     public AmountResolution resolve(RuleDefinition rule, AmountContext context) {
-        BigDecimal amount = context.input().amounts().get(rule.amountItemCode());
+        BigDecimal amount = context.input().amountOf(rule.amountItemCode());
         return amount == null
                 ? AmountResolution.fail(CalculationError.AMOUNT_ITEM_MISSING)
                 : AmountResolution.ok(amount);
