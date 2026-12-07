@@ -81,7 +81,7 @@ class EntryCalculationExamplesTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("examples")
-    void 设计文档示例(String name, TemplateDefinition template, EntryCalculationInput input,
+    void designDocumentExamples(String name, TemplateDefinition template, EntryCalculationInput input,
                  CalculationResult expected) {
         assertThat(CALCULATOR.calculate(input, template, SUBJECTS)).isEqualTo(expected);
     }

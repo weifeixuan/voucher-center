@@ -43,7 +43,7 @@ class FoundationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void 开发种子数据可被MyBatis读取() {
+    void devSeedReadableByMyBatis() {
         TenantEntity tenant = tenantMapper.findByCode("T001");
 
         assertThat(tenant).isNotNull();
@@ -51,7 +51,7 @@ class FoundationIntegrationTest {
     }
 
     @Test
-    void Flyway建出全部业务表() {
+    void flywayCreatesAllBusinessTables() {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history'",

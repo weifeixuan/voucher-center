@@ -72,7 +72,7 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 查询语句会追加当前租户的条件() throws Throwable {
+    void selectAppendsTenantCondition() throws Throwable {
         TenantContext.set(7L, 1L);
 
         intercept("selectByCode");
@@ -88,7 +88,7 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 关联查询时每张业务表都追加租户条件() throws Throwable {
+    void joinAppendsTenantConditionToEveryBusinessTable() throws Throwable {
         TenantContext.set(7L, 1L);
 
         intercept("selectWithJoin");
@@ -99,7 +99,7 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 租户表不追加租户条件() throws Throwable {
+    void tenantTableSkipsTenantCondition() throws Throwable {
         TenantContext.set(7L, 1L);
 
         intercept("selectTenant");
@@ -108,7 +108,7 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 更新语句会追加当前租户的条件() throws Throwable {
+    void updateAppendsTenantCondition() throws Throwable {
         TenantContext.set(7L, 1L);
 
         intercept("updateName");
@@ -120,7 +120,7 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 没有条件的删除语句会加上租户条件() throws Throwable {
+    void deleteWithoutConditionGetsTenantCondition() throws Throwable {
         TenantContext.set(7L, 1L);
 
         intercept("deleteAll");
@@ -130,14 +130,14 @@ class TenantInterceptorTest {
     }
 
     @Test
-    void 没有租户也没有声明跳过时拒绝执行() throws Throwable {
+    void missingTenantWithoutSkipRejected() throws Throwable {
         assertThatThrownBy(() -> interceptor.intercept(invocation("selectByCode")))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("没有设置租户");
     }
 
     @Test
-    void 声明跳过租户条件时按原语句执行() throws Throwable {
+    void skipTenantKeepsOriginalStatement() throws Throwable {
         TenantContext.runWithoutTenant(() -> {
             intercept("selectByCode");
             return null;

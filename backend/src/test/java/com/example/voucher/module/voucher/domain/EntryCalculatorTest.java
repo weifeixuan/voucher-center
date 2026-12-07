@@ -22,7 +22,7 @@ class EntryCalculatorTest {
     private final SubjectResolver subjectResolver = new MapSubjectResolver();
 
     @Test
-    void 固定科目按金额项生成分录并汇总() {
+    void fixedSubjectItemAmountGeneratesEntriesAndTotals() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"));
@@ -37,7 +37,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 规则乱序时按行号输出() {
+    void rulesSortedByLineNumber() {
         TemplateDefinition template = template(
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"),
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"));
@@ -52,7 +52,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 金额项缺失时返回错误() {
+    void missingAmountItemReturnsError() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"));
         EntryCalculationInput input = input(Map.of(), Map.of());
@@ -63,7 +63,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 固定科目不存在时返回错误() {
+    void missingFixedAccountReturnsError() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "9999", "PRINCIPAL"));
         EntryCalculationInput input = input(Map.of("PRINCIPAL", new BigDecimal("100.00")), Map.of());
@@ -74,7 +74,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 金额为零且规则要求跳过时不生成分录() {
+    void zeroAmountSkippedWhenRuleSaysSkip() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.DEBIT, "1001", "FEE"),
@@ -92,7 +92,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 金额为零但规则不跳过时仍生成分录() {
+    void zeroAmountKeptWhenRuleDoesNotSkip() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.DEBIT, "1001", "FEE", false),
@@ -111,7 +111,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 金额项原样使用不四舍五入() {
+    void itemAmountUsedWithoutRounding() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"));
@@ -126,7 +126,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 规则方向为空时返回错误() {
+    void nullSideReturnsError() {
         RuleDefinition rule = new RuleDefinition("R1", 1, null, SubjectSourceType.FIXED, "1001", null,
                 AmountSourceType.ITEM, "PRINCIPAL", null, null, true, null, Map.of());
         TemplateDefinition template = template(rule);
@@ -138,7 +138,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 路由科目按维度值取科目() {
+    void routedSubjectUsesDimensionValue() {
         TemplateDefinition template = template(
                 routeItem("R1", 1, EntrySide.DEBIT, "PRODUCT", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"));
@@ -155,7 +155,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 路由维度值缺失时返回错误() {
+    void missingRouteDimensionReturnsError() {
         TemplateDefinition template = template(
                 routeItem("R1", 1, EntrySide.DEBIT, "PRODUCT", "PRINCIPAL"));
         EntryCalculationInput input = input(Map.of("PRINCIPAL", new BigDecimal("100.00")), Map.of());
@@ -166,7 +166,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 路由未配置时返回错误() {
+    void missingRouteReturnsError() {
         TemplateDefinition template = template(
                 routeItem("R1", 1, EntrySide.DEBIT, "PRODUCT", "PRINCIPAL"));
         EntryCalculationInput input = input(
@@ -179,7 +179,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 比例金额四舍五入到两位小数() {
+    void ratioAmountRoundedToTwoDecimals() {
         TemplateDefinition template = template(
                 fixedRatio("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL", "0.06"),
                 fixedFixed("R2", 2, EntrySide.CREDIT, "2001", "6.01"));
@@ -194,7 +194,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 比例为空时返回错误() {
+    void nullRatioReturnsError() {
         TemplateDefinition template = template(
                 fixedRatio("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL", null));
         EntryCalculationInput input = input(Map.of("PRINCIPAL", new BigDecimal("100.00")), Map.of());
@@ -205,7 +205,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 固定金额来源生成分录() {
+    void fixedAmountSourceGeneratesEntries() {
         TemplateDefinition template = template(
                 fixedFixed("R1", 1, EntrySide.DEBIT, "1001", "50.00"),
                 fixedFixed("R2", 2, EntrySide.CREDIT, "2001", "50.00"));
@@ -220,7 +220,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 固定金额为空时返回错误() {
+    void nullFixedAmountReturnsError() {
         TemplateDefinition template = template(
                 fixedFixed("R1", 1, EntrySide.DEBIT, "1001", null));
         EntryCalculationInput input = input(Map.of(), Map.of());
@@ -231,7 +231,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 平衡项最后计算并补齐差额() {
+    void balanceEntryComputedLast() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "INTEREST"),
@@ -250,7 +250,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 借方平衡项补齐差额() {
+    void debitBalanceEntryComputed() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.CREDIT, "2001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.DEBIT, "1001", "INTEREST"),
@@ -269,7 +269,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 多条平衡规则时返回错误() {
+    void multipleBalanceRulesReturnError() {
         TemplateDefinition template = template(
                 fixedBalance("R1", 1, EntrySide.DEBIT, "1001"),
                 fixedBalance("R2", 2, EntrySide.CREDIT, "2001"));
@@ -280,7 +280,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 平衡项金额为零且要求跳过时不生成分录() {
+    void zeroBalanceSkippedWhenRuleSaysSkip() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"),
@@ -296,7 +296,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 平衡项金额为零但不跳过时生成零金额分录() {
+    void zeroBalanceKeptWhenRuleDoesNotSkip() {
         TemplateDefinition template = template(
                 fixedItem("R1", 1, EntrySide.DEBIT, "1001", "PRINCIPAL"),
                 fixedItem("R2", 2, EntrySide.CREDIT, "2001", "PRINCIPAL"),
@@ -313,7 +313,7 @@ class EntryCalculatorTest {
     }
 
     @Test
-    void 按辅助核算映射生成辅助核算() {
+    void assistMappingGeneratesAssists() {
         RuleDefinition debit = new RuleDefinition("R1", 1, EntrySide.DEBIT, SubjectSourceType.FIXED,
                 "1001", null, AmountSourceType.ITEM, "PRINCIPAL", null, null, true, null,
                 Map.of("CUSTOMER", "CUSTOMER"));

@@ -27,7 +27,7 @@ class GlobalExceptionHandlerTest {
             .build();
 
     @Test
-    void 畸形JSON返回400() throws Exception {
+    void malformedJsonReturns400() throws Exception {
         mockMvc.perform(post("/test/body")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{bad"))
@@ -36,21 +36,21 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void 参数类型不匹配返回400() throws Exception {
+    void typeMismatchReturns400() throws Exception {
         mockMvc.perform(get("/test/type").param("age", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
     }
 
     @Test
-    void 模型绑定失败返回400() throws Exception {
+    void bindingFailureReturns400() throws Exception {
         mockMvc.perform(get("/test/bind").param("age", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
     }
 
     @Test
-    void 约束校验失败返回400() throws Exception {
+    void constraintViolationReturns400() throws Exception {
         mockMvc.perform(get("/test/constraint"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PARAM_INVALID"));

@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PushAdapterRegistryTest {
 
     @Test
-    void 按平台类型取出对应的适配器() {
+    void adapterResolvedByPlatform() {
         VoucherPushAdapter mockAdapter = new StubAdapter(TargetSystem.MOCK);
         VoucherPushAdapter kingdeeAdapter = new StubAdapter(TargetSystem.KINGDEE_K3);
         PushAdapterRegistry registry = new PushAdapterRegistry(List.of(mockAdapter, kingdeeAdapter));
@@ -26,7 +26,7 @@ class PushAdapterRegistryTest {
     }
 
     @Test
-    void 没有对应实现的平台抛出业务异常() {
+    void unsupportedPlatformThrowsBizException() {
         PushAdapterRegistry registry = new PushAdapterRegistry(List.of(new StubAdapter(TargetSystem.MOCK)));
 
         assertThatThrownBy(() -> registry.get(TargetSystem.YONYOU_NC))

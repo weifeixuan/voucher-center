@@ -13,7 +13,7 @@ class BalanceCheckerTest {
     private final BalanceChecker checker = new DefaultBalanceChecker();
 
     @Test
-    void 借贷相等且分录不少于两条时通过() {
+    void balancedEntriesPass() {
         BalanceResult result = checker.check(List.of(
                 line(EntrySide.DEBIT, "100.00"),
                 line(EntrySide.CREDIT, "100.00")));
@@ -22,7 +22,7 @@ class BalanceCheckerTest {
     }
 
     @Test
-    void 多行分录合计相等时通过() {
+    void multipleEntriesWithEqualTotalsPass() {
         BalanceResult result = checker.check(List.of(
                 line(EntrySide.DEBIT, "100.00"),
                 line(EntrySide.DEBIT, "50.00"),
@@ -32,7 +32,7 @@ class BalanceCheckerTest {
     }
 
     @Test
-    void 借贷不等时返回不平衡() {
+    void unbalancedEntriesReturnUnbalanced() {
         BalanceResult result = checker.check(List.of(
                 line(EntrySide.DEBIT, "100.00"),
                 line(EntrySide.CREDIT, "90.00")));
@@ -41,21 +41,21 @@ class BalanceCheckerTest {
     }
 
     @Test
-    void 分录少于两条时返回分录不足() {
+    void fewerThanTwoEntriesReturnTooFew() {
         BalanceResult result = checker.check(List.of(line(EntrySide.DEBIT, "100.00")));
 
         assertThat(result).isEqualTo(BalanceResult.fail(BalanceError.TOO_FEW_ENTRIES));
     }
 
     @Test
-    void 空分录返回分录不足() {
+    void emptyEntriesReturnTooFew() {
         BalanceResult result = checker.check(List.of());
 
         assertThat(result).isEqualTo(BalanceResult.fail(BalanceError.TOO_FEW_ENTRIES));
     }
 
     @Test
-    void 红字金额为负数时仍按借贷相等判断() {
+    void negativeRedEntriesStillBalance() {
         BalanceResult result = checker.check(List.of(
                 line(EntrySide.DEBIT, "-100.00"),
                 line(EntrySide.CREDIT, "-100.00")));
@@ -64,7 +64,7 @@ class BalanceCheckerTest {
     }
 
     @Test
-    void 金额为空时返回非法金额() {
+    void nullAmountReturnsInvalidAmount() {
         BalanceResult result = checker.check(List.of(
                 new BalanceLine(EntrySide.DEBIT, null),
                 line(EntrySide.CREDIT, "100.00")));
