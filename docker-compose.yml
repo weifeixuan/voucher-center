@@ -1,0 +1,33 @@
+# 业务凭证中台的本地基础设施。
+# 用法：复制 .env.example 为 .env 并填写密码，然后执行 docker compose up -d
+# 应用本身在本地构建和运行（见 README），这里只放 MySQL 等基础设施。
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: voucher-center-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: voucher_center
+      MYSQL_USER: voucher
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Shanghai
+    command:
+      - --default-storage-engine=InnoDB
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      # 宿主机端口:容器端口。本机 3306 被占用时，在 .env 里改 MYSQL_PORT
+      - '${MYSQL_PORT:-3306}:3306'
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-p$$MYSQL_ROOT_PASSWORD']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql-data:
