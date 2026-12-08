@@ -84,6 +84,14 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.NOT_FOUND.code(), "请求的路径不存在"));
     }
 
+    /** 权限不足：方法级安全校验抛出的 Access Denied 返回统一 403 */
+    @ExceptionHandler(org.springframework.security.authorization.AuthorizationDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAuthorizationDenied(
+            org.springframework.security.authorization.AuthorizationDeniedException e) {
+        return ResponseEntity.status(ErrorCode.FORBIDDEN.httpStatus())
+                .body(ApiResponse.error(ErrorCode.FORBIDDEN.code(), "没有操作权限"));
+    }
+
     private ResponseEntity<ApiResponse<Void>> badRequest(String message) {
         return ResponseEntity.badRequest().body(ApiResponse.error(ErrorCode.PARAM_INVALID.code(), message));
     }

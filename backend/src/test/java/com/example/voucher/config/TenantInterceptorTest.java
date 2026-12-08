@@ -47,6 +47,10 @@ class TenantInterceptorTest {
         @Select("SELECT id FROM tenant")
         List<Map<String, Object>> selectTenant();
 
+        @Select("SELECT id FROM acct_book WHERE book_code = #{bookCode} LIMIT #{limit}")
+        List<Map<String, Object>> selectWithLimit(@Param("bookCode") String bookCode,
+                                                  @Param("limit") int limit);
+
         @Update("UPDATE acct_book SET book_name = #{bookName} WHERE book_code = #{bookCode}")
         int updateName(@Param("bookName") String bookName, @Param("bookCode") String bookCode);
 
@@ -99,6 +103,19 @@ class TenantInterceptorTest {
     }
 
     @Test
+    void tenantParameterStaysBeforeTrailingLimitParameter() throws Throwable {
+        TenantContext.set(7L, 1L);
+
+        intercept("selectWithLimit");
+
+        BoundSql rewritten = rewrittenBoundSql("selectWithLimit");
+        assertThat(rewritten.getSql()).endsWith("LIMIT ?");
+        assertThat(rewritten.getParameterMappings())
+                .extracting(mapping -> mapping.getProperty())
+                .containsExactly("bookCode", "__tenantId", "limit");
+    }
+
+    @Test
     void tenantTableSkipsTenantCondition() throws Throwable {
         TenantContext.set(7L, 1L);
 
@@ -113,10 +130,14 @@ class TenantInterceptorTest {
 
         intercept("updateName");
 
-        assertThat(rewrittenBoundSql("updateName").getSql())
+        BoundSql rewritten = rewrittenBoundSql("updateName");
+        assertThat(rewritten.getSql())
                 .contains("book_name = ?")
                 .contains("book_code = ?")
                 .endsWith("AND acct_book.tenant_id = ?");
+        assertThat(rewritten.getParameterMappings())
+                .extracting(mapping -> mapping.getProperty())
+                .containsExactly("bookName", "bookCode", "__tenantId");
     }
 
     @Test
@@ -131,6 +152,8 @@ class TenantInterceptorTest {
 
     @Test
     void missingTenantWithoutSkipRejected() throws Throwable {
+        TenantContext.set(null, 1L);
+
         assertThatThrownBy(() -> interceptor.intercept(invocation("selectByCode")))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("没有设置租户");

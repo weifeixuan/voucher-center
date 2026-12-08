@@ -4,6 +4,48 @@
 INSERT IGNORE INTO tenant (id, tenant_code, tenant_name, status) VALUES
     (1, 'T001', '测试租户', 'ENABLED');
 
+INSERT IGNORE INTO sys_user
+    (id, tenant_id, username, password_hash, real_name, user_type, status) VALUES
+    (1, 1, 'tenant-admin', '$2a$10$Nk3TZnQrtMcEg7ZjMFSqduu3J/1IPUxsPnaCvsqmdroKYZqQ7wK26',
+     '租户管理员', 'TENANT', 'ENABLED');
+
+INSERT IGNORE INTO tenant (id, tenant_code, tenant_name, status) VALUES
+    (999, 'PLATFORM', '平台租户', 'ENABLED');
+
+INSERT IGNORE INTO sys_user
+    (id, tenant_id, username, password_hash, real_name, user_type, status) VALUES
+    (2, NULL, 'platform-admin', '$2a$10$Nk3TZnQrtMcEg7ZjMFSqduu3J/1IPUxsPnaCvsqmdroKYZqQ7wK26',
+     '平台管理员', 'PLATFORM', 'ENABLED');
+
+INSERT IGNORE INTO sys_role
+    (id, tenant_id, role_code, role_name, remark, built_in) VALUES
+    (1, 1, 'TENANT_ADMIN', '租户管理员', '内置租户管理员', 1);
+
+INSERT IGNORE INTO sys_role
+    (id, tenant_id, role_code, role_name, remark, built_in) VALUES
+    (2, 999, 'PLATFORM_ADMIN', '平台管理员', '内置平台管理员', 1);
+
+INSERT IGNORE INTO sys_user_role (tenant_id, user_id, role_id) VALUES
+    (1, 1, 1);
+
+INSERT IGNORE INTO sys_user_role (tenant_id, user_id, role_id) VALUES
+    (999, 2, 2);
+
+INSERT IGNORE INTO sys_role_permission
+    (tenant_id, role_id, permission_code) VALUES
+    (1, 1, 'system:user:manage'),
+    (1, 1, 'system:role:manage'),
+    (1, 1, 'book:manage'),
+    (1, 1, 'account:manage'),
+    (1, 1, 'template:manage'),
+    (1, 1, 'template:publish'),
+    (1, 1, 'push:view'),
+    (1, 1, 'push:retry');
+
+INSERT IGNORE INTO sys_role_permission
+    (id, tenant_id, role_id, permission_code) VALUES
+    (999, 999, 2, 'platform:tenant:manage');
+
 INSERT IGNORE INTO acct_book (id, tenant_id, book_code, book_name, target_system, status) VALUES
     (1, 1, 'MOCK001', '模拟账套', 'MOCK', 'ENABLED');
 

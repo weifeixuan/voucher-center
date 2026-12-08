@@ -9,10 +9,6 @@ spring:
   flyway:
     # 表结构由 Flyway 按 db/migration 下的脚本自动创建和升级
     enabled: true
-    # 库里已有手工建的表（无版本记录）时，自动打基线而不是报错；全新空库不触发此行为，V1 会正常执行
-    baseline-on-migrate: true
-    # 基线定为第 1 版：V1__init.sql 视为已执行，之后从 V2 开始接管
-    baseline-version: 1
 
 mybatis:
   # SQL 写在 mapper 目录下的 XML 文件里
@@ -29,20 +25,29 @@ management:
 
 voucher:
   platform:
-    # 下游连接配置，按账套编码区分。密码通过环境变量引用，不写进配置文件。
-    # 模拟下游（MOCK）只能用在开发和测试环境，生产环境启动时会拒绝。
-    books:
-      - book-code: MOCK001
-        platform: MOCK
-      # 真实下游的写法示例：
-      # - book-code: NC001
-      #   platform: YONYOU_NC
-      #   base-url: http://nc.example.com
-      #   connect-timeout-ms: 5000
-      #   read-timeout-ms: 30000
-      #   auth:
-      #     user: voucher_api
-      #     password: ${NC001_PASSWORD}
+    # 下游连接配置，按账套编码区分。平台类型在数据库 acct_book.target_system 里，不在这里重复。
+    # 模拟下游（MOCK）只需在数据库里把账套的 target_system 设为 MOCK，不需要连接配置。
+    # 真实下游的写法示例：
+    # - book-code: NC001
+    #   base-url: http://nc.example.com
+    #   connect-timeout-ms: 5000
+    #   read-timeout-ms: 30000
+    #   auth:
+    #     user: voucher_api
+    #     password: ${NC001_PASSWORD}
+    #   retry-policy:
+    #     max-retry: 5
+    #     intervals: [60, 300, 1800]
+    default-retry-policy:
+      max-retry: 5
+      intervals: [60, 300, 1800]
+    books: []
+  push:
+    enabled: true
+    batch-size: 20
+    timeout-seconds: 300
+    scan-interval-ms: 5000
+    initial-delay-ms: 5000
   security:
     # 登录令牌的签名密钥，通过环境变量 JWT_SECRET 传入，至少 32 个字符
     jwt-secret: ${JWT_SECRET:}

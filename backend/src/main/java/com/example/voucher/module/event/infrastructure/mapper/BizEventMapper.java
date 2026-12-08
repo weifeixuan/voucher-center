@@ -15,6 +15,8 @@ public interface BizEventMapper {
 
     void insert(Map<String, Object> row);
 
+    void updateRequest(Map<String, Object> row);
+
     void updateResult(@Param("id") Long id, @Param("status") String status,
                       @Param("matchedTemplateId") Long matchedTemplateId,
                       @Param("errorMsg") String errorMsg);

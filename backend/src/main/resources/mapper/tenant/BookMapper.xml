@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.tenant.infrastructure.mapper.BookMapper">
+
+    <select id="findBook" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, target_system, status
+        FROM acct_book
+        WHERE tenant_id = #{tenantId} AND book_code = #{bookCode}
+    </select>
+
+    <select id="lockBook" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, target_system, status
+        FROM acct_book
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="findByTenant" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, book_name, target_system, status
+        FROM acct_book
+        WHERE tenant_id = #{tenantId}
+        ORDER BY id
+    </select>
+
+    <select id="findById" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, book_name, target_system, status
+        FROM acct_book
+        WHERE id = #{bookId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO acct_book
+            (tenant_id, book_code, book_name, target_system, status, create_by)
+        VALUES
+            (#{tenantId}, #{bookCode}, #{bookName}, #{targetSystem}, #{status}, #{createBy})
+    </insert>
+
+    <update id="update">
+        UPDATE acct_book SET book_name = #{bookName}, target_system = #{targetSystem},
+                             status = #{status}, update_time = NOW()
+        WHERE id = #{bookId}
+    </update>
+</mapper>

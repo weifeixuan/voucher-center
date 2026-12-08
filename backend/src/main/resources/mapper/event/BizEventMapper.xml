@@ -19,6 +19,21 @@
              #{docType}, #{docNo}, #{bizDate}, #{amountsJson}, #{dimsJson}, 'RECEIVED', #{rawPayload})
     </insert>
 
+    <update id="updateRequest">
+        UPDATE biz_event
+        SET acct_book_id = #{bookId},
+            doc_type = #{docType},
+            doc_no = #{docNo},
+            biz_date = #{bizDate},
+            amounts_json = #{amountsJson},
+            dims_json = #{dimsJson},
+            raw_payload = #{rawPayload},
+            matched_template_id = NULL,
+            error_msg = NULL,
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
     <update id="updateResult">
         UPDATE biz_event
         SET status = #{status},

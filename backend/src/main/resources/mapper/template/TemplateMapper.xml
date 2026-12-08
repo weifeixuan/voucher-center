@@ -4,7 +4,8 @@
 
     <select id="findPublishedCandidates"
             resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
-        SELECT id, acct_book_id, voucher_word, summary_template, match_conditions, priority
+        SELECT id, acct_book_id, biz_model_code, event_type_code, voucher_word,
+               summary_template, match_conditions, priority
         FROM vch_template
         WHERE tenant_id = #{tenantId}
           AND biz_model_code = #{bizModel}
@@ -13,13 +14,101 @@
           AND (acct_book_id IS NULL OR acct_book_id = #{bookId})
     </select>
 
+    <select id="findPublishedByTenant"
+            resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
+        SELECT id, acct_book_id, biz_model_code, event_type_code, voucher_word,
+               summary_template, match_conditions, priority
+        FROM vch_template
+        WHERE tenant_id = #{tenantId}
+          AND status = 'PUBLISHED'
+    </select>
+
     <select id="findRules"
             resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRuleRow">
         SELECT rule_code, line_no, side, subject_source_type, account_code, route_dim_code,
                amount_source_type, amount_item_code, ratio, fixed_amount, assist_mapping,
-               summary_template, skip_if_zero
+               summary_template, skip_if_zero, id, tenant_id, template_id
         FROM vch_template_rule
         WHERE template_id = #{templateId}
         ORDER BY line_no
     </select>
+
+    <select id="findByTenant" resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
+        SELECT id, tenant_id, template_code, template_name, version, biz_model_code,
+               event_type_code, acct_book_id, voucher_word, match_conditions, priority,
+               summary_template, status
+        FROM vch_template
+        WHERE tenant_id = #{tenantId}
+        ORDER BY template_code, version
+    </select>
+
+    <select id="findById" resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
+        SELECT id, tenant_id, template_code, template_name, version, biz_model_code,
+               event_type_code, acct_book_id, voucher_word, match_conditions, priority,
+               summary_template, status
+        FROM vch_template
+        WHERE id = #{templateId}
+    </select>
+
+    <insert id="insertTemplate" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO vch_template
+            (tenant_id, template_code, template_name, version, biz_model_code,
+             event_type_code, acct_book_id, voucher_word, match_conditions, priority,
+             summary_template, status, create_by)
+        VALUES
+            (#{tenantId}, #{templateCode}, #{templateName}, #{version}, #{bizModelCode},
+             #{eventTypeCode}, #{acctBookId}, #{voucherWord}, #{matchConditions}, #{priority},
+             #{summaryTemplate}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateDraft">
+        UPDATE vch_template
+        SET template_name = #{templateName}, biz_model_code = #{bizModelCode},
+            event_type_code = #{eventTypeCode}, acct_book_id = #{acctBookId},
+            voucher_word = #{voucherWord}, match_conditions = #{matchConditions},
+            priority = #{priority}, summary_template = #{summaryTemplate}, update_time = NOW()
+        WHERE id = #{templateId} AND status = 'DRAFT'
+    </update>
+
+    <update id="publish">
+        UPDATE vch_template SET status = 'PUBLISHED', publish_time = NOW(),
+                                publish_by = #{publishBy}, update_time = NOW()
+        WHERE id = #{templateId} AND status = 'DRAFT'
+    </update>
+
+    <update id="disable">
+        UPDATE vch_template SET status = 'DISABLED', update_time = NOW()
+        WHERE id = #{templateId} AND status = 'PUBLISHED'
+    </update>
+
+    <select id="maxVersion" resultType="int">
+        SELECT COALESCE(MAX(version), 0)
+        FROM vch_template
+        WHERE tenant_id = #{tenantId} AND template_code = #{templateCode}
+    </select>
+
+    <select id="findPublishedIdByCode" resultType="long">
+        SELECT id FROM vch_template
+        WHERE tenant_id = #{tenantId} AND template_code = #{templateCode}
+          AND status = 'PUBLISHED'
+        LIMIT 1
+    </select>
+
+    <insert id="insertRules">
+        INSERT INTO vch_template_rule
+            (tenant_id, template_id, rule_code, line_no, side, subject_source_type,
+             account_code, route_dim_code, amount_source_type, amount_item_code,
+             ratio, fixed_amount, assist_mapping, summary_template, skip_if_zero, create_by)
+        VALUES
+        <foreach collection="rules" item="r" separator=",">
+            (#{tenantId}, #{templateId}, #{r.ruleCode}, #{r.lineNo}, #{r.side},
+             #{r.subjectSourceType}, #{r.accountCode}, #{r.routeDimCode},
+             #{r.amountSourceType}, #{r.amountItemCode}, #{r.ratio}, #{r.fixedAmount},
+             #{r.assistMapping}, #{r.summaryTemplate}, #{r.skipIfZero}, #{r.createBy})
+        </foreach>
+    </insert>
+
+    <delete id="deleteRules">
+        DELETE FROM vch_template_rule WHERE template_id = #{templateId}
+    </delete>
 </mapper>

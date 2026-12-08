@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.voucher.module.system.infrastructure.mapper.SysRoleMapper">
+
+    <select id="findByTenant" resultType="com.example.voucher.module.system.infrastructure.entity.SysRoleRow">
+        SELECT id, tenant_id, role_code, role_name, remark, built_in
+        FROM sys_role
+        WHERE tenant_id = #{tenantId}
+        ORDER BY id
+    </select>
+
+    <select id="findById" resultType="com.example.voucher.module.system.infrastructure.entity.SysRoleRow">
+        SELECT id, tenant_id, role_code, role_name, remark, built_in
+        FROM sys_role
+        WHERE tenant_id = #{tenantId} AND id = #{roleId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role
+            (tenant_id, role_code, role_name, remark, built_in, create_by)
+        VALUES
+            (#{tenantId}, #{roleCode}, #{roleName}, #{remark}, #{builtIn}, #{createBy})
+    </insert>
+
+    <select id="findPermissions" resultType="string">
+        SELECT permission_code FROM sys_role_permission
+        WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </select>
+
+    <select id="findPermissionsByUser" resultType="string">
+        SELECT p.permission_code
+        FROM sys_user_role ur
+        JOIN sys_role_permission p ON p.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+    </select>
+
+    <delete id="deletePermissions">
+        DELETE FROM sys_role_permission WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </delete>
+
+    <insert id="insertPermissions">
+        INSERT INTO sys_role_permission (tenant_id, role_id, permission_code, create_by)
+        VALUES
+        <foreach collection="permissions" item="code" separator=",">
+            (#{tenantId}, #{roleId}, #{code}, null)
+        </foreach>
+    </insert>
+</mapper>

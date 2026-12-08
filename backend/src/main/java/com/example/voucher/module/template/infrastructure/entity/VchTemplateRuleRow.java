@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 /** vch_template_rule 查询行。 */
 public class VchTemplateRuleRow {
 
+    private Long id;
+    private Long tenantId;
+    private Long templateId;
     private String ruleCode;
     private Integer lineNo;
     private String side;
@@ -25,6 +28,30 @@ public class VchTemplateRuleRow {
 
     public void setRuleCode(String ruleCode) {
         this.ruleCode = ruleCode;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Long getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(Long tenantId) {
+        this.tenantId = tenantId;
+    }
+
+    public Long getTemplateId() {
+        return templateId;
+    }
+
+    public void setTemplateId(Long templateId) {
+        this.templateId = templateId;
     }
 
     public Integer getLineNo() {

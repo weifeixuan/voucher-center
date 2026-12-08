@@ -2,19 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.voucher.module.account.infrastructure.mapper.AccountMapper">
 
-    <select id="findBook" resultType="com.example.voucher.module.account.infrastructure.entity.AcctBookRow">
-        SELECT id, book_code, target_system, status
-        FROM acct_book
-        WHERE tenant_id = #{tenantId} AND book_code = #{bookCode}
-    </select>
-
-    <select id="lockBook" resultType="com.example.voucher.module.account.infrastructure.entity.AcctBookRow">
-        SELECT id, book_code, target_system, status
-        FROM acct_book
-        WHERE id = #{id}
-        FOR UPDATE
-    </select>
-
     <select id="findAccount" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
         SELECT account_code, account_name
         FROM acct_account
@@ -27,4 +14,65 @@
         WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
           AND route_dim_code = #{dimCode} AND dim_value_code = #{dimValue}
     </select>
+
+    <select id="findAccounts" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
+        SELECT id, account_code, account_name, parent_code, balance_direction, assist_required
+        FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        ORDER BY account_code
+    </select>
+
+    <select id="findRoutes" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
+        SELECT id, route_dim_code, dim_value_code, account_code
+        FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        ORDER BY id
+    </select>
+
+    <insert id="insertAccount" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO acct_account
+            (tenant_id, acct_book_id, account_code, account_name, parent_code,
+             balance_direction, assist_required, create_by)
+        VALUES
+            (#{tenantId}, #{acctBookId}, #{accountCode}, #{accountName}, #{parentCode},
+             #{balanceDirection}, #{assistRequired}, #{createBy})
+    </insert>
+
+    <insert id="insertAccounts">
+        INSERT INTO acct_account
+            (tenant_id, acct_book_id, account_code, account_name, parent_code,
+             balance_direction, assist_required, create_by)
+        VALUES
+        <foreach collection="accounts" item="a" separator=",">
+            (#{tenantId}, #{bookId}, #{a.accountCode}, #{a.accountName}, #{a.parentCode},
+             #{a.balanceDirection}, #{a.assistRequired}, #{a.createBy})
+        </foreach>
+    </insert>
+
+    <update id="updateAccount">
+        UPDATE acct_account SET account_name = #{accountName}, parent_code = #{parentCode},
+                                balance_direction = #{balanceDirection},
+                                assist_required = #{assistRequired}, update_time = NOW()
+        WHERE id = #{accountId}
+    </update>
+
+    <delete id="deleteAccount">
+        DELETE FROM acct_account WHERE id = #{accountId}
+    </delete>
+
+    <insert id="insertRoute" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO acct_account_route
+            (tenant_id, acct_book_id, route_dim_code, dim_value_code, account_code, create_by)
+        VALUES
+            (#{tenantId}, #{acctBookId}, #{routeDimCode}, #{dimValueCode}, #{accountCode}, #{createBy})
+    </insert>
+
+    <update id="updateRoute">
+        UPDATE acct_account_route SET account_code = #{accountCode}, update_time = NOW()
+        WHERE id = #{routeId}
+    </update>
+
+    <delete id="deleteRoute">
+        DELETE FROM acct_account_route WHERE id = #{routeId}
+    </delete>
 </mapper>

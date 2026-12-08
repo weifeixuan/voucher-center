@@ -1,9 +1,9 @@
 package com.example.voucher.module.integration.mock;
 
 import com.example.voucher.common.enums.TargetSystem;
-import com.example.voucher.module.push.infrastructure.client.PushResult;
-import com.example.voucher.module.push.infrastructure.client.VoucherPushAdapter;
-import com.example.voucher.module.push.infrastructure.client.VoucherPushRequest;
+import com.example.voucher.module.push.domain.PushResult;
+import com.example.voucher.module.push.domain.VoucherPushAdapter;
+import com.example.voucher.module.push.domain.VoucherPushRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

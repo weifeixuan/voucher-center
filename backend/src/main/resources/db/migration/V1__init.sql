@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 业务凭证中台：数据库建表脚本（第 1 版）
--- 适用：MySQL 8.0.16 及以上（检查约束需要这个版本）
+-- 适用：MySQL 8.0 及以上（不使用 CHECK 约束，枚举和唯一性由应用代码校验）
 -- 存储引擎、字符集、排序规则不逐表声明，使用服务器默认值；本地由 docker-compose 指定为 InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
 -- 用法：作为 Flyway 的第一个版本脚本，放入 src/main/resources/db/migration/V1__init.sql
 -- 依据：《业务凭证中台_业务模型与数据模型设计_v0.1》（14 张表）
@@ -12,6 +12,7 @@
 --   4. 不建外键。表之间的引用关系由应用保证，原因见脚本末尾的说明。
 --   5. 金额统一 DECIMAL(20,2)，红字分录金额为负数；时间统一 DATETIME；布尔统一 TINYINT(1)，1 是 0 否。
 --   6. 表不声明 ENGINE / CHARSET / COLLATE，依赖服务器默认值，由部署环境保证。
+--   7. 不使用 CHECK 约束；3 列及以上的唯一性由应用代码保证，表上只保留普通索引。
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -45,7 +46,6 @@ CREATE TABLE acct_book (
     book_code      VARCHAR(64)  NOT NULL COMMENT '账套编码，即下游系统里的账套编码',
     book_name      VARCHAR(100) NOT NULL COMMENT '账套名称',
     target_system  VARCHAR(20)  NOT NULL COMMENT '下游平台：KINGDEE_K3 金蝶云星空 / YONYOU_NC 用友 NC / MOCK 模拟下游（仅开发和测试环境）',
-    retry_policy   JSON         NULL COMMENT '推送重试策略，为空时用应用默认策略。示例：{"maxRetry": 5, "intervals": [60, 300, 1800]}（单位：秒）',
     status         VARCHAR(20)  NOT NULL DEFAULT 'ENABLED' COMMENT '状态：ENABLED 启用 / DISABLED 停用',
     create_time    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     create_by      BIGINT       NULL COMMENT '创建人（用户 id）',
@@ -95,7 +95,7 @@ CREATE TABLE acct_account_route (
     update_by       BIGINT      NULL COMMENT '修改人（用户 id）',
     row_version     INT         NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_book_dim_value (acct_book_id, route_dim_code, dim_value_code)
+    KEY idx_book_dim_value (acct_book_id, route_dim_code, dim_value_code)
 ) COMMENT = '科目路由（维度值到科目的对应关系）';
 
 -- ---------------------------------------------------------------------
@@ -111,7 +111,7 @@ CREATE TABLE vch_template (
     version          INT          NOT NULL COMMENT '版本号，从 1 开始',
     biz_model_code   VARCHAR(32)  NOT NULL COMMENT '绑定的业务模型编码，如 LOAN',
     event_type_code  VARCHAR(32)  NOT NULL COMMENT '绑定的事件类型编码，如 DISBURSED',
-    acct_book_id     BIGINT       NULL COMMENT '适用的账套（acct_book.id）；为空表示适用该租户下所有账套',
+    acct_book_id     BIGINT       NULL COMMENT '适用的账套（acct_book.id）；为空表示适用该租户下所有账套，仅当这些账套的下游平台相同',
     voucher_word     VARCHAR(10)  NOT NULL COMMENT '凭证字：记 / 收 / 付 / 转',
     match_conditions JSON         NULL COMMENT '匹配条件，为空表示只要事件类型相同就匹配。示例：[{"code": "PRODUCT", "values": ["P01", "P02"]}, {"code": "BRANCH", "values": ["SH01"]}]',
     priority         INT          NOT NULL DEFAULT 0 COMMENT '优先级，数值大者优先',
@@ -125,7 +125,7 @@ CREATE TABLE vch_template (
     update_by        BIGINT       NULL COMMENT '修改人（用户 id）',
     row_version      INT          NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_tenant_template_version (tenant_id, template_code, version),
+    KEY idx_tenant_template_version (tenant_id, template_code, version),
     KEY idx_tenant_match (tenant_id, biz_model_code, event_type_code, status)
 ) COMMENT = '凭证模板';
 
@@ -158,10 +158,7 @@ CREATE TABLE vch_template_rule (
     row_version         INT           NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
     UNIQUE KEY uk_template_rule_code (template_id, rule_code),
-    UNIQUE KEY uk_template_line_no (template_id, line_no),
-    CONSTRAINT chk_rule_side CHECK (side IN ('DEBIT', 'CREDIT')),
-    CONSTRAINT chk_rule_subject_type CHECK (subject_source_type IN ('FIXED', 'ROUTE')),
-    CONSTRAINT chk_rule_amount_type CHECK (amount_source_type IN ('ITEM', 'RATIO', 'BALANCE', 'FIXED'))
+    UNIQUE KEY uk_template_line_no (template_id, line_no)
 ) COMMENT = '分录规则';
 
 -- ---------------------------------------------------------------------
@@ -183,20 +180,19 @@ CREATE TABLE biz_event (
     biz_date           DATE          NOT NULL COMMENT '业务发生日',
     amounts_json       JSON          NOT NULL COMMENT '金额项列表。示例：[{"item": "PRINCIPAL", "amount": 100000.00}]',
     dims_json          JSON          NULL COMMENT '维度列表。示例：[{"code": "CUSTOMER", "valueCode": "C001", "valueName": "张三"}]',
-    status             VARCHAR(20)   NOT NULL COMMENT '状态：RECEIVED 已接收 / MATCHED 已匹配 / GENERATED 已生成 / NOT_MATCHED 未匹配 / FAILED 生成失败 / REVERSED 已冲销',
+    status             VARCHAR(20)   NOT NULL COMMENT '状态：RECEIVED 已接收 / GENERATED 已生成 / NOT_MATCHED 未匹配 / FAILED 生成失败 / REVERSED 已冲销',
     matched_template_id BIGINT       NULL COMMENT '命中的模板（vch_template.id）',
     error_msg          VARCHAR(1000) NULL COMMENT '未匹配或生成失败的原因',
     raw_payload        MEDIUMTEXT    NULL COMMENT '上游发来的原始报文，用于排障和重跑',
-    receive_time       DATETIME      NOT NULL COMMENT '接收时间',
     create_time        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     create_by          BIGINT        NULL COMMENT '创建人（用户 id）；上游推送的事件为空',
     update_time        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     update_by          BIGINT        NULL COMMENT '修改人（用户 id）',
     row_version        INT           NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_tenant_source_event (tenant_id, source_system, source_event_no),
+    KEY idx_tenant_source_event (tenant_id, source_system, source_event_no),
     UNIQUE KEY uk_tenant_ref_event (tenant_id, ref_event_id),
-    KEY idx_tenant_status_time (tenant_id, status, receive_time),
+    KEY idx_tenant_status_time (tenant_id, status, create_time),
     KEY idx_tenant_doc_no (tenant_id, doc_no)
 ) COMMENT = '业务事件';
 
@@ -210,7 +206,6 @@ CREATE TABLE vch (
     acct_book_id           BIGINT        NOT NULL COMMENT '账套（acct_book.id）',
     event_id               BIGINT        NOT NULL COMMENT '来源事件（biz_event.id）',
     template_id            BIGINT        NOT NULL COMMENT '依据的模板（vch_template.id）',
-    template_version       INT           NOT NULL COMMENT '依据的模板版本号（快照）',
     source_type            VARCHAR(10)   NOT NULL COMMENT '凭证来源：AUTO 业务事件自动生成 / REVERSAL 人工红冲（预留）/ MANUAL 页面录入（预留）',
     voucher_no             VARCHAR(32)   NOT NULL COMMENT '内部凭证号，租户内按账套、按月编号，允许跳号',
     voucher_word           VARCHAR(10)   NOT NULL COMMENT '凭证字：记 / 收 / 付 / 转',
@@ -218,24 +213,22 @@ CREATE TABLE vch (
     total_debit            DECIMAL(20, 2) NOT NULL COMMENT '借方合计',
     total_credit           DECIMAL(20, 2) NOT NULL COMMENT '贷方合计',
     entry_count            INT           NOT NULL COMMENT '分录条数',
-    status                 VARCHAR(20)   NOT NULL COMMENT '状态：GENERATED 已生成 / PUSHING 推送中 / PUSHED 已推送 / PUSH_FAILED 推送失败 / VOIDED 已作废 / REVERSED 已冲销；预留：DRAFT 草稿 / PENDING_AUDIT 待复核 / AUDITED 已复核',
+    status                 VARCHAR(20)   NOT NULL COMMENT '状态：GENERATED 已生成 / VOIDED 已作废 / REVERSED 已冲销；预留：DRAFT 草稿 / PENDING_AUDIT 待复核 / AUDITED 已复核',
     summary                VARCHAR(200)  NULL COMMENT '凭证头摘要',
     maker                  VARCHAR(50)   NULL COMMENT '制单人',
     auditor                VARCHAR(50)   NULL COMMENT '复核人（仅人工红冲、页面录入的凭证使用）',
     audit_time             DATETIME      NULL COMMENT '复核时间（仅人工红冲、页面录入的凭证使用）',
     is_reversal            TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '是否红字凭证：1 是 / 0 否',
     reversal_of_voucher_id BIGINT        NULL COMMENT '冲销的原凭证（vch.id）；非红字凭证为空',
-    error_msg              VARCHAR(1000) NULL COMMENT '异常信息',
     create_time            DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     create_by              BIGINT        NULL COMMENT '创建人（用户 id）；自动生成的凭证为空',
     update_time            DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     update_by              BIGINT        NULL COMMENT '修改人（用户 id）',
     row_version            INT           NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_tenant_voucher_no (tenant_id, voucher_no),
-    UNIQUE KEY uk_event_book (event_id, acct_book_id),
-    KEY idx_book_status_date (acct_book_id, status, posting_date),
-    CONSTRAINT chk_vch_balance CHECK (total_debit = total_credit)
+    KEY idx_tenant_book_voucher_no (tenant_id, acct_book_id, voucher_no),
+    UNIQUE KEY uk_event (event_id),
+    KEY idx_book_status_date (acct_book_id, status, posting_date)
 ) COMMENT = '凭证';
 
 -- ---------------------------------------------------------------------
@@ -254,16 +247,13 @@ CREATE TABLE vch_entry (
     amount       DECIMAL(20, 2) NOT NULL COMMENT '金额，红字为负数，其余为正数；方向由 side 决定',
     assist_json  JSON          NULL COMMENT '辅助核算。示例：[{"type": "CUSTOMER", "code": "C001", "name": "张三"}]',
     rule_code    VARCHAR(32)   NULL COMMENT '生成该行所用的分录规则编码（vch_template_rule.rule_code）',
-    tax_rate     DECIMAL(9, 4) NULL COMMENT '税率（可空），下游的税类科目需要时填写',
-    tax_amount   DECIMAL(20, 2) NULL COMMENT '税额（可空）',
     create_time  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     create_by    BIGINT        NULL COMMENT '创建人（用户 id）',
     update_time  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     update_by    BIGINT        NULL COMMENT '修改人（用户 id）',
     row_version  INT           NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_voucher_line (voucher_id, line_no),
-    CONSTRAINT chk_entry_side CHECK (side IN ('DEBIT', 'CREDIT'))
+    UNIQUE KEY uk_voucher_line (voucher_id, line_no)
 ) COMMENT = '凭证分录';
 
 -- ---------------------------------------------------------------------

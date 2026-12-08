@@ -1,8 +1,8 @@
 package com.example.voucher.module.event.controller;
 
 import com.example.voucher.common.api.ApiResponse;
-import com.example.voucher.module.event.controller.dto.EventPushRequest;
-import com.example.voucher.module.event.controller.dto.EventResultResponse;
+import com.example.voucher.module.event.service.dto.EventPushRequest;
+import com.example.voucher.module.event.service.dto.EventResultResponse;
 import com.example.voucher.module.event.service.EventApplicationService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;

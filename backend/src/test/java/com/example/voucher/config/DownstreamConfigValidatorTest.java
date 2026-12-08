@@ -20,7 +20,7 @@ class DownstreamConfigValidatorTest {
 
     @Test
     void mockDownstreamAllowedInDev() {
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of()), "dev",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(), null), "dev",
                 List.of(Map.<String, Object>of("book_code", "MOCK001", "target_system", "MOCK")));
 
         assertThatCode(validator::validate).doesNotThrowAnyException();
@@ -28,7 +28,7 @@ class DownstreamConfigValidatorTest {
 
     @Test
     void mockDownstreamRejectedInProd() {
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of()), "prod",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(), null), "prod",
                 List.of(Map.<String, Object>of("book_code", "MOCK001", "target_system", "MOCK")));
 
         assertThatThrownBy(validator::validate)
@@ -40,7 +40,7 @@ class DownstreamConfigValidatorTest {
     void realDownstreamMissingBaseUrlFails() {
         DownstreamProperties.Book book = new DownstreamProperties.Book("NC001", " ", 5000L, 30000L,
                 new DownstreamProperties.Book.Auth("voucher_api", "secret"), null);
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book)), "dev",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book), null), "dev",
                 List.of(Map.<String, Object>of("book_code", "NC001", "target_system", "YONYOU_NC")));
 
         assertThatThrownBy(validator::validate)
@@ -52,7 +52,7 @@ class DownstreamConfigValidatorTest {
     void completeRealDownstreamPasses() {
         DownstreamProperties.Book book = new DownstreamProperties.Book("NC001", "http://nc.example.com",
                 5000L, 30000L, new DownstreamProperties.Book.Auth("voucher_api", "secret"), null);
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book)), "prod",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book), null), "prod",
                 List.of(Map.<String, Object>of("book_code", "NC001", "target_system", "YONYOU_NC")));
 
         assertThatCode(validator::validate).doesNotThrowAnyException();
@@ -63,7 +63,7 @@ class DownstreamConfigValidatorTest {
         DownstreamProperties.Book book = new DownstreamProperties.Book("NC001", "http://nc.example.com",
                 5000L, 30000L, new DownstreamProperties.Book.Auth("voucher_api", "secret"), null);
         DownstreamConfigValidator validator = validator(
-                new DownstreamProperties(List.of(book, book)), "dev", List.of());
+                new DownstreamProperties(List.of(book, book), null), "dev", List.of());
 
         assertThatThrownBy(validator::validate)
                 .isInstanceOf(IllegalStateException.class)
@@ -72,7 +72,7 @@ class DownstreamConfigValidatorTest {
 
     @Test
     void enabledRealBookWithoutConfigFails() {
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of()), "dev",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(), null), "dev",
                 List.of(Map.<String, Object>of("book_code", "NC001", "target_system", "YONYOU_NC")));
 
         assertThatThrownBy(validator::validate)
@@ -86,7 +86,7 @@ class DownstreamConfigValidatorTest {
                 new DownstreamProperties.Book.RetryPolicy(0, List.of(60));
         DownstreamProperties.Book book = new DownstreamProperties.Book("NC001", "http://nc.example.com",
                 5000L, 30000L, new DownstreamProperties.Book.Auth("voucher_api", "secret"), policy);
-        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book)), "dev",
+        DownstreamConfigValidator validator = validator(new DownstreamProperties(List.of(book), null), "dev",
                 List.of(Map.<String, Object>of("book_code", "NC001", "target_system", "YONYOU_NC")));
 
         assertThatThrownBy(validator::validate)

@@ -2,16 +2,31 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.voucher.module.tenant.infrastructure.mapper.TenantMapper">
 
-    <select id="findByCode" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantEntity">
+    <select id="findByCode" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
         SELECT id, tenant_code, tenant_name, status, create_time
         FROM tenant
         WHERE tenant_code = #{tenantCode}
     </select>
 
-    <select id="findByIdForUpdate" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantEntity">
+    <select id="findByIdForUpdate" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
         SELECT id, tenant_code, tenant_name, status, create_time
         FROM tenant
         WHERE id = #{id}
         FOR UPDATE
     </select>
+
+    <select id="findAll" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
+        SELECT id, tenant_code, tenant_name, status, create_time
+        FROM tenant
+        ORDER BY id
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tenant (tenant_code, tenant_name, status, create_by)
+        VALUES (#{tenantCode}, #{tenantName}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE tenant SET status = #{status}, update_time = NOW() WHERE id = #{tenantId}
+    </update>
 </mapper>

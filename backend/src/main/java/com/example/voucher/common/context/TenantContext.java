@@ -17,12 +17,27 @@ public final class TenantContext {
     private TenantContext() {
     }
 
+    public static boolean hasContext() {
+        return HOLDER.get() != null;
+    }
+
     private record Holder(Long tenantId, Long userId, boolean skipTenant) {
     }
 
     /** 设置当前操作的租户和用户 */
     public static void set(Long tenantId, Long userId) {
         HOLDER.set(new Holder(tenantId, userId, false));
+    }
+
+    /** 清空租户上下文后执行一段不需要租户条件的登录或初始化操作 */
+    public static <T> T runWithoutTenantAndContext(Supplier<T> action) {
+        Holder origin = HOLDER.get();
+        HOLDER.remove();
+        try {
+            return action.get();
+        } finally {
+            HOLDER.set(origin);
+        }
     }
 
     /**

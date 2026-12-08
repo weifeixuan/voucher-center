@@ -118,7 +118,8 @@ public class TenantInterceptor implements Interceptor {
             return ms;
         }
         Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null && !TenantContext.isSkipTenant()) {
+        if (tenantId == null && !TenantContext.isSkipTenant()
+                && TenantContext.hasContext()) {
             throw new BizException(ErrorCode.TENANT_CONTEXT_MISSING,
                     "访问业务表时没有设置租户：" + boundSql.getSql());
         }
@@ -127,6 +128,10 @@ public class TenantInterceptor implements Interceptor {
             return ms;
         }
 
+        String originalSql = statement.toString();
+        String originalWhere = whereText(statement);
+        int whereParameterIndex = parameterIndexBeforeEndOfWhere(originalSql, originalWhere,
+                boundSql.getParameterMappings().size());
         for (Table table : tenantTables) {
             String condition = qualifier(table) + "." + TENANT_COLUMN + " = " + PARAM_PLACEHOLDER;
             String text = whereText(statement) == null
@@ -136,7 +141,8 @@ public class TenantInterceptor implements Interceptor {
             setWhere(statement, where);
         }
         String newSql = statement.toString().replace(PARAM_PLACEHOLDER, "?");
-        BoundSql newBoundSql = copyBoundSql(ms.getConfiguration(), boundSql, newSql, tenantTables.size());
+        BoundSql newBoundSql = copyBoundSql(ms.getConfiguration(), boundSql, newSql,
+                tenantTables.size(), whereParameterIndex);
         newBoundSql.setAdditionalParameter(PARAM_NAME, tenantId);
         return copyMappedStatement(ms, newBoundSql);
     }
@@ -205,20 +211,53 @@ public class TenantInterceptor implements Interceptor {
 
     /**
      * 复制一份 BoundSql，只替换 SQL 文本，其余内容（参数映射、动态 SQL 产生的附加参数）保持不变。
-     * 租户编号作为最后一个参数登记进去，所以每张业务表对应 SQL 文本末尾的一个“?”。
+     * 租户条件插入在 WHERE 中，因此租户参数映射也必须插在 WHERE 原有参数之后，
+     * 不能简单追加到参数列表末尾，否则 LIMIT 等 WHERE 之后的参数会错位。
      */
     @SuppressWarnings("unchecked")
-    private BoundSql copyBoundSql(Configuration configuration, BoundSql origin, String newSql, int tenantParamCount) {
+    private BoundSql copyBoundSql(Configuration configuration, BoundSql origin, String newSql,
+                                  int tenantParamCount, int insertIndex) {
         List<ParameterMapping> mappings = new ArrayList<>(origin.getParameterMappings());
+        List<ParameterMapping> tenantMappings = new ArrayList<>();
         for (int i = 0; i < tenantParamCount; i++) {
-            mappings.add(new ParameterMapping.Builder(configuration, PARAM_NAME, Long.class).build());
+            tenantMappings.add(new ParameterMapping.Builder(configuration, PARAM_NAME, Long.class).build());
         }
+        mappings.addAll(Math.min(insertIndex, mappings.size()), tenantMappings);
         BoundSql copied = new BoundSql(configuration, newSql, mappings, origin.getParameterObject());
         MetaObject metaObject = SystemMetaObject.forObject(origin);
         Map<String, Object> additionalParameters =
                 (Map<String, Object>) metaObject.getValue("additionalParameters");
         additionalParameters.forEach(copied::setAdditionalParameter);
         return copied;
+    }
+
+    private int placeholderCount(String text) {
+        if (text == null) {
+            return 0;
+        }
+        int count = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '?') {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * 计算租户参数在参数列表中的插入位置：原 WHERE 表达式结束前的占位符数量。
+     * 这样 UPDATE 的 SET 参数和 SELECT 的 LIMIT 参数都不会错位。
+     */
+    private int parameterIndexBeforeEndOfWhere(String sql, String where, int totalParameters) {
+        if (where == null) {
+            return 0;
+        }
+        int whereKeyword = sql.toUpperCase().lastIndexOf(" WHERE ");
+        int whereStart = whereKeyword < 0 ? sql.indexOf(where) : sql.indexOf(where, whereKeyword);
+        if (whereStart < 0) {
+            return totalParameters;
+        }
+        return placeholderCount(sql.substring(0, whereStart + where.length()));
     }
 
     /** 复制一份 MappedStatement，只替换 SQL 的来源 */
