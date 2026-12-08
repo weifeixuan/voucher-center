@@ -38,4 +38,20 @@
         ORDER BY id
         LIMIT 1
     </select>
+
+    <select id="findVoucherForPush"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherPushRow">
+        SELECT id, acct_book_id, voucher_no, voucher_word, posting_date, summary,
+               total_debit, total_credit
+        FROM vch
+        WHERE tenant_id = #{tenantId} AND id = #{voucherId}
+    </select>
+
+    <select id="findEntriesForPush"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherEntryRow">
+        SELECT line_no, summary, account_code, account_name, side, amount, assist_json
+        FROM vch_entry
+        WHERE tenant_id = #{tenantId} AND voucher_id = #{voucherId}
+        ORDER BY line_no
+    </select>
 </mapper>

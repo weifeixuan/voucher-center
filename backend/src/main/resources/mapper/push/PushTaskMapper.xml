@@ -6,4 +6,86 @@
         INSERT INTO push_task (tenant_id, voucher_id, request_no, status, attempt_count)
         VALUES (#{tenantId}, #{voucherId}, #{requestNo}, 'PENDING', 0)
     </insert>
+
+    <select id="findDue" resultType="com.example.voucher.module.push.infrastructure.entity.PushTaskRow">
+        SELECT id, tenant_id, voucher_id, request_no, status, attempt_count, next_retry_time,
+               ext_voucher_no, ext_voucher_id, error_code, error_msg, last_attempt_time, push_time
+        FROM push_task
+        WHERE status = 'PENDING'
+          AND (next_retry_time IS NULL OR next_retry_time &lt;= NOW())
+        ORDER BY COALESCE(next_retry_time, create_time), id
+        LIMIT #{limit}
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <update id="markPushing">
+        UPDATE push_task
+        SET status = 'PUSHING', attempt_count = attempt_count + 1,
+            last_attempt_time = NOW(), next_retry_time = NULL, update_time = NOW()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markSuccess">
+        UPDATE push_task
+        SET status = 'SUCCESS', request_payload = #{requestPayload},
+            response_payload = #{responsePayload}, ext_voucher_no = #{extVoucherNo},
+            ext_voucher_id = #{extVoucherId}, error_code = NULL, error_msg = NULL,
+            next_retry_time = NULL, push_time = NOW(), update_time = NOW()
+        WHERE id = #{id} AND status = 'PUSHING'
+    </update>
+
+    <update id="markPendingRetry">
+        UPDATE push_task
+        SET status = 'PENDING', request_payload = #{requestPayload},
+            response_payload = #{responsePayload}, next_retry_time = #{nextRetryTime},
+            error_code = #{errorCode}, error_msg = #{errorMsg}, update_time = NOW()
+        WHERE id = #{id} AND status = 'PUSHING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE push_task
+        SET status = 'FAILED', request_payload = #{requestPayload},
+            response_payload = #{responsePayload}, next_retry_time = NULL,
+            error_code = #{errorCode}, error_msg = #{errorMsg}, update_time = NOW()
+        WHERE id = #{id} AND status = 'PUSHING'
+    </update>
+
+    <update id="recoverTimedOut">
+        UPDATE push_task
+        SET status = 'PENDING', next_retry_time = NOW(), update_time = NOW()
+        WHERE status = 'PUSHING'
+          AND last_attempt_time &lt; DATE_SUB(NOW(), INTERVAL #{timeoutSeconds} SECOND)
+    </update>
+
+    <select id="findTask" resultType="com.example.voucher.module.push.infrastructure.entity.PushTaskRow">
+        SELECT id, tenant_id, voucher_id, request_no, status, attempt_count, next_retry_time,
+               ext_voucher_no, ext_voucher_id, error_code, error_msg, last_attempt_time, push_time
+        FROM push_task
+        WHERE tenant_id = #{tenantId} AND id = #{id}
+    </select>
+
+    <select id="findViews" resultType="com.example.voucher.module.push.infrastructure.entity.PushTaskViewRow">
+        SELECT t.id, t.voucher_id, v.voucher_no, b.book_code, t.status, t.attempt_count,
+               t.next_retry_time, t.ext_voucher_no, t.ext_voucher_id, t.error_code, t.error_msg,
+               t.last_attempt_time, t.push_time
+        FROM push_task t
+        JOIN vch v ON v.id = t.voucher_id
+        JOIN acct_book b ON b.id = v.acct_book_id
+        WHERE 1 = 1
+        <if test="status != null and status != ''">
+            AND t.status = #{status}
+        </if>
+        <if test="bookCode != null and bookCode != ''">
+            AND b.book_code = #{bookCode}
+        </if>
+        ORDER BY t.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="resetForRetry">
+        UPDATE push_task
+        SET status = 'PENDING', attempt_count = 0, next_retry_time = NOW(),
+            error_code = NULL, error_msg = NULL, response_payload = NULL, update_time = NOW()
+        WHERE tenant_id = #{tenantId} AND id = #{id} AND status = 'FAILED'
+    </update>
 </mapper>
