@@ -2,6 +2,7 @@ package com.example.voucher.module.system.infrastructure;
 
 import com.example.voucher.module.system.domain.LoginUseCase;
 import com.example.voucher.module.system.domain.RoleRepository;
+import com.example.voucher.module.system.domain.TenantStatusPort;
 import com.example.voucher.module.system.domain.UserRepository;
 import com.example.voucher.module.auth.domain.JwtTokenIssuer;
 import com.example.voucher.module.auth.domain.PasswordHasher;
@@ -15,7 +16,8 @@ public class SystemDomainConfiguration {
     @Bean
     public LoginUseCase loginUseCase(UserRepository userRepository,
                                      PasswordHasher passwordHasher,
-                                     JwtTokenIssuer tokenIssuer) {
-        return new LoginUseCase(userRepository, passwordHasher, tokenIssuer);
+                                     JwtTokenIssuer tokenIssuer,
+                                     TenantStatusPort tenantStatusPort) {
+        return new LoginUseCase(userRepository, passwordHasher, tokenIssuer, tenantStatusPort);
     }
 }

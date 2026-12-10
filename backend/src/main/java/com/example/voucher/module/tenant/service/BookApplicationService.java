@@ -1,15 +1,20 @@
 package com.example.voucher.module.tenant.service;
 
+import com.example.voucher.common.api.PageParams;
+import com.example.voucher.common.api.PageResult;
+import com.example.voucher.common.enums.TargetSystem;
 import com.example.voucher.common.exception.BizException;
 import com.example.voucher.common.exception.ErrorCode;
 import com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow;
 import com.example.voucher.module.tenant.infrastructure.mapper.BookMapper;
 import com.example.voucher.common.context.TenantContext;
+import com.example.voucher.module.tenant.service.dto.BookListItemResponse;
+import com.example.voucher.module.tenant.service.dto.BookMetadataResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 @Service
@@ -24,6 +29,7 @@ public class BookApplicationService {
     @Transactional
     public Long create(String bookCode, String bookName, String targetSystem) {
         Long tenantId = currentTenantId();
+        TargetSystem.fromCode(targetSystem);
         if (bookMapper.findBook(tenantId, bookCode) != null) {
             throw new BizException(ErrorCode.BOOK_CODE_EXISTS, "账套编码已存在：" + bookCode);
         }
@@ -38,17 +44,39 @@ public class BookApplicationService {
         return ((Number) row.get("id")).longValue();
     }
 
-    public List<Map<String, Object>> list() {
+    @Transactional(readOnly = true)
+    public PageResult<BookListItemResponse> list(String bookCode, String bookName,
+                                                 String targetSystem, String status,
+                                                 Integer page, Integer size) {
         Long tenantId = currentTenantId();
-        return bookMapper.findByTenant(tenantId).stream()
-                .map(this::toResponse)
-                .toList();
+        PageParams params = PageParams.of(page, size);
+        var rows = bookMapper.findPage(tenantId, bookCode, bookName, targetSystem, status,
+                params.offset(), params.size());
+        long total = bookMapper.countPage(tenantId, bookCode, bookName, targetSystem, status);
+        return new PageResult<>(rows.stream().map(this::toResponse).toList(), total,
+                params.page(), params.size());
     }
 
     @Transactional
     public void update(Long bookId, String bookName, String targetSystem, String status) {
         AcctBookRow book = requireBook(bookId);
-        bookMapper.update(book.getId(), bookName, targetSystem, status);
+        TargetSystem.fromCode(targetSystem);
+        String nextStatus = status == null ? book.getStatus() : status;
+        requireStatus(nextStatus);
+        bookMapper.update(book.getId(), bookName, targetSystem, nextStatus);
+    }
+
+    @Transactional(readOnly = true)
+    public BookMetadataResponse metadata() {
+        Long tenantId = currentTenantId();
+        return new BookMetadataResponse(
+                Arrays.stream(TargetSystem.values())
+                        .map(value -> new BookMetadataResponse.Option(value.name(), value.desc()))
+                        .toList(),
+                bookMapper.findOptions(tenantId).stream()
+                        .map(row -> new BookMetadataResponse.BookOption(row.getId(),
+                                row.getBookCode(), row.getBookName()))
+                        .toList());
     }
 
     private AcctBookRow requireBook(Long bookId) {
@@ -60,14 +88,16 @@ public class BookApplicationService {
         return book;
     }
 
-    private Map<String, Object> toResponse(AcctBookRow row) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", row.getId());
-        map.put("bookCode", row.getBookCode());
-        map.put("bookName", row.getBookName());
-        map.put("targetSystem", row.getTargetSystem());
-        map.put("status", row.getStatus());
-        return map;
+    private BookListItemResponse toResponse(AcctBookRow row) {
+        return new BookListItemResponse(row.getId(), row.getBookCode(), row.getBookName(),
+                row.getTargetSystem(), TargetSystem.fromCode(row.getTargetSystem()).desc(),
+                row.getStatus());
+    }
+
+    private void requireStatus(String status) {
+        if (!"ENABLED".equals(status) && !"DISABLED".equals(status)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "状态不合法");
+        }
     }
 
     private Long currentTenantId() {

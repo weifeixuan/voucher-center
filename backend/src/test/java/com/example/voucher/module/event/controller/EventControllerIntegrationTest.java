@@ -41,6 +41,19 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
     }
 
     @Test
+    void pushLoanRepaymentGeneratesBalancedVoucher() throws Exception {
+        postAmounts("EventControllerIntegrationTest-EREPAY", "REPAY",
+                "[{\"item\":\"PRINCIPAL\",\"amount\":100.00}," +
+                        "{\"item\":\"INTEREST\",\"amount\":5.00}]")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GENERATED"))
+                .andExpect(jsonPath("$.data.voucherNo").isNotEmpty());
+
+        assertThat(countForEvent("vch", "EventControllerIntegrationTest-EREPAY")).isEqualTo(1);
+        assertThat(countEntries("EventControllerIntegrationTest-EREPAY")).isEqualTo(3);
+    }
+
+    @Test
     void duplicatePushReturnsExistingVoucher() throws Exception {
         postEvent("EventControllerIntegrationTest-E002", "DISBURSED")
                 .andExpect(status().isOk())
@@ -56,7 +69,7 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
 
     @Test
     void unmatchedEventIsPersistedWithoutVoucher() throws Exception {
-        postEvent("EventControllerIntegrationTest-E003", "UNKNOWN")
+        postEvent("EventControllerIntegrationTest-E003", "REPAY_REVERSAL")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("NOT_MATCHED"))
                 .andExpect(jsonPath("$.data.voucherNo").value(""));
@@ -80,7 +93,7 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
 
     @Test
     void unbalancedTemplateFailsWithoutVoucher() throws Exception {
-        postEvent("EventControllerIntegrationTest-E005", "UNBALANCED")
+        postEvent("EventControllerIntegrationTest-E005", "COMMENCED")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("FAILED"))
                 .andExpect(jsonPath("$.data.errorMsg")
@@ -149,6 +162,25 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
     }
 
     @Test
+    void unknownEventTypeRejected() throws Exception {
+        mockMvc.perform(post("/api/v1/events").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tenantCode": "T001",
+                                  "sourceSystem": "loan-core",
+                                  "sourceEventNo": "EventControllerIntegrationTest-EUNKNOWN",
+                                  "bizModel": "LOAN",
+                                  "eventType": "UNKNOWN",
+                                  "bookCode": "MOCK001",
+                                  "bizDate": "2026-12-07",
+                                  "amounts": [{"item":"PRINCIPAL","amount":100.00}]
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+    }
+
+    @Test
     void unknownTenantReturns400() throws Exception {
         mockMvc.perform(post("/api/v1/events").contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -181,7 +213,7 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
         createTenantBook("ET-T002", "ET-MOCK002");
 
         postTenantAmounts("EventControllerIntegrationTest-EISO", "ET-T002",
-                "UNKNOWN", "ET-MOCK002",
+                "REPAY_REVERSAL", "ET-MOCK002",
                 "[{\"item\":\"PRINCIPAL\",\"amount\":100.00}]")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("NOT_MATCHED"));
@@ -197,6 +229,83 @@ class EventControllerIntegrationTest extends MysqlContainerSupport {
                         .param("tenantCode", "T001"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("EVENT_NOT_FOUND"));
+    }
+
+    @Test
+    void listAndDetailExposeCodeWithChineseDescription() throws Exception {
+        postEvent("EventControllerIntegrationTest-ELIST", "DISBURSED")
+                .andExpect(status().isOk());
+        String token = login("tenant-admin", "admin123");
+
+        mockMvc.perform(get("/api/v1/events")
+                        .header("Authorization", token)
+                        .param("page", "1")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.size").value(20))
+                .andExpect(jsonPath("$.data.items[0].bizModel").value("LOAN"))
+                .andExpect(jsonPath("$.data.items[0].bizModelDesc").value("贷款"))
+                .andExpect(jsonPath("$.data.items[0].eventType").value("DISBURSED"))
+                .andExpect(jsonPath("$.data.items[0].eventTypeDesc").value("放款"));
+
+        Long eventId = jdbcTemplate.queryForObject(
+                "SELECT id FROM biz_event WHERE source_event_no = ?",
+                Long.class, "EventControllerIntegrationTest-ELIST");
+        mockMvc.perform(get("/api/v1/events/by-id/" + eventId)
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.bizModelDesc").value("贷款"))
+                .andExpect(jsonPath("$.data.eventTypeDesc").value("放款"))
+                .andExpect(jsonPath("$.data.amounts[0].item").value("PRINCIPAL"));
+    }
+
+    @Test
+    void eventReadApisRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/events"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(get("/api/v1/events/by-id/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void eventListRequiresViewPermission() throws Exception {
+        String token = login("platform-admin", "admin123");
+        mockMvc.perform(get("/api/v1/events")
+                        .header("Authorization", token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void eventListFiltersBySourceEventNo() throws Exception {
+        postEvent("EventControllerIntegrationTest-EFILTER-A", "DISBURSED");
+        postEvent("EventControllerIntegrationTest-EFILTER-B", "DISBURSED");
+        String token = login("tenant-admin", "admin123");
+
+        mockMvc.perform(get("/api/v1/events")
+                        .header("Authorization", token)
+                        .param("sourceEventNo", "EFILTER-A")
+                        .param("page", "1")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].sourceEventNo")
+                        .value("EventControllerIntegrationTest-EFILTER-A"));
+    }
+
+    @Test
+    void eventOptionsExposeEnumMetadata() throws Exception {
+        String token = login("tenant-admin", "admin123");
+        mockMvc.perform(get("/api/v1/event-options")
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.bizModels.length()").value(2))
+                .andExpect(jsonPath("$.data.bizModels[0].code").value("LOAN"))
+                .andExpect(jsonPath("$.data.bizModels[0].desc").value("贷款"))
+                .andExpect(jsonPath("$.data.eventTypes.length()").value(5));
     }
 
     @Test

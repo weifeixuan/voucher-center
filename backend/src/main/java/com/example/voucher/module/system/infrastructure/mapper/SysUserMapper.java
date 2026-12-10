@@ -13,7 +13,21 @@ public interface SysUserMapper {
 
     SysUserRow findByUsername(@Param("username") String username);
 
+    SysUserRow findById(@Param("userId") Long userId);
+
     List<SysUserRow> findByTenant(@Param("tenantId") Long tenantId);
+
+    List<SysUserRow> findPage(@Param("tenantId") Long tenantId,
+                              @Param("username") String username,
+                              @Param("realName") String realName,
+                              @Param("status") String status,
+                              @Param("offset") int offset,
+                              @Param("size") int size);
+
+    long countPage(@Param("tenantId") Long tenantId,
+                   @Param("username") String username,
+                   @Param("realName") String realName,
+                   @Param("status") String status);
 
     void insert(Map<String, Object> row);
 

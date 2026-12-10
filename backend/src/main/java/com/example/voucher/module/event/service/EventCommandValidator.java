@@ -2,6 +2,8 @@ package com.example.voucher.module.event.service;
 
 import com.example.voucher.common.exception.BizException;
 import com.example.voucher.common.exception.ErrorCode;
+import com.example.voucher.common.enums.BizModel;
+import com.example.voucher.common.enums.EventType;
 import com.example.voucher.module.event.domain.EventCommand;
 
 import java.util.HashSet;
@@ -15,6 +17,8 @@ public final class EventCommandValidator {
 
     /** 校验当前版本暂不支持的用例和幂等键内的取值唯一性。 */
     public static void validate(EventCommand command) {
+        BizModel.fromCode(command.bizModel());
+        EventType.fromCode(command.eventType());
         if (command.refEventNo() != null && !command.refEventNo().isBlank()) {
             throw new BizException(ErrorCode.PARAM_INVALID, "红冲事件暂不支持");
         }

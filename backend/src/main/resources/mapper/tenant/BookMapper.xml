@@ -22,10 +22,47 @@
         ORDER BY id
     </select>
 
+    <sql id="bookFilters">
+        <if test="bookCode != null and bookCode != ''">
+            AND book_code LIKE CONCAT('%', #{bookCode}, '%')
+        </if>
+        <if test="bookName != null and bookName != ''">
+            AND book_name LIKE CONCAT('%', #{bookName}, '%')
+        </if>
+        <if test="targetSystem != null and targetSystem != ''">
+            AND target_system = #{targetSystem}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, book_name, target_system, status
+        FROM acct_book
+        WHERE tenant_id = #{tenantId}
+        <include refid="bookFilters"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM acct_book
+        WHERE tenant_id = #{tenantId}
+        <include refid="bookFilters"/>
+    </select>
+
     <select id="findById" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
         SELECT id, book_code, book_name, target_system, status
         FROM acct_book
         WHERE id = #{bookId}
+    </select>
+
+    <select id="findOptions" resultType="com.example.voucher.module.tenant.infrastructure.entity.AcctBookRow">
+        SELECT id, book_code, book_name
+        FROM acct_book
+        WHERE tenant_id = #{tenantId}
+        ORDER BY book_code
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

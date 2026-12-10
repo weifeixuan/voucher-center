@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>业务凭证中台 · Phase 5 原型</title>
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-soft: #e6f4ff;
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --text: #1f2329;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --processing: #2563eb;
+      --sidebar: #001529;
+      --sidebar-soft: #0b2545;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .login {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(22, 119, 255, 0.16), transparent 32%),
+        radial-gradient(circle at 85% 80%, rgba(22, 119, 255, 0.1), transparent 34%),
+        #f0f5ff;
+      padding: 24px;
+    }
+    .login-card {
+      width: min(420px, 100%);
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      padding: 36px;
+    }
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #1677ff, #69b1ff);
+      color: white;
+      font-weight: 700;
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+    .login h1 { margin: 0 0 8px; font-size: 24px; }
+    .login p { margin: 0 0 28px; color: var(--muted); line-height: 1.6; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; margin-bottom: 8px; font-size: 14px; }
+    .field input, .filter input, .filter select {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: white;
+      outline: none;
+    }
+    .field input:focus, .filter input:focus, .filter select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 8px;
+      height: 36px;
+      padding: 0 14px;
+      color: var(--text);
+    }
+    .btn:hover { border-color: #9ca3af; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover { background: #4096ff; border-color: #4096ff; }
+    .btn-block { width: 100%; height: 42px; }
+    .btn-link {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      padding: 0;
+      height: auto;
+    }
+    .login-hint {
+      margin-top: 16px;
+      padding: 10px 12px;
+      background: #f6ffed;
+      border: 1px solid #b7eb8f;
+      border-radius: 8px;
+      color: #3f6212;
+      font-size: 13px;
+      display: none;
+    }
+
+    .app { min-height: 100vh; display: flex; }
+    .sidebar {
+      width: 232px;
+      flex: 0 0 232px;
+      background: var(--sidebar);
+      color: rgba(255, 255, 255, 0.82);
+      padding: 16px 12px;
+    }
+    .sidebar .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 24px;
+      color: white;
+      font-weight: 600;
+    }
+    .logo-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1677ff, #69b1ff);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+    .menu-group { margin-bottom: 18px; }
+    .menu-label {
+      padding: 0 12px 8px;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .menu-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+    }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+    .menu-item.active { background: var(--primary); color: white; }
+
+    .main { flex: 1; min-width: 0; }
+    .topbar {
+      height: 64px;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+    .topbar h2 { margin: 0; font-size: 17px; }
+    .user-area { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+    }
+    .content { padding: 24px; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .page-header h3 { margin: 0 0 6px; font-size: 22px; }
+    .page-header p { margin: 0; color: var(--muted); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .stat-card, .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .stat-card { padding: 16px 18px; }
+    .stat-label { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .stat-value { font-size: 26px; font-weight: 650; }
+    .panel { padding: 16px; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+    .filter { min-width: 150px; }
+    .filter label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .filter input, .filter select { height: 34px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 500; background: #fafafa; }
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 12px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      line-height: 20px;
+    }
+    .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .tag.success { color: var(--success); background: #f0fdf4; }
+    .tag.processing { color: var(--processing); background: #eff6ff; }
+    .tag.warning { color: var(--warning); background: #fffbeb; }
+    .tag.danger { color: var(--danger); background: #fef2f2; }
+    .tag.muted { color: var(--muted); background: #f3f4f6; }
+    .empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+    .pagination {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      padding-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .config-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .config-card h4 { margin: 0 0 8px; }
+    .config-card p { margin: 0 0 16px; color: var(--muted); line-height: 1.6; }
+    .config-card .phase { color: var(--primary); font-size: 12px; font-weight: 600; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(720px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; }
+    .modal-body { padding: 24px; }
+    .modal-close { border: 0; background: transparent; font-size: 20px; color: var(--muted); }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 24px;
+      margin-bottom: 22px;
+    }
+    .detail-label { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .detail-value { font-size: 14px; }
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: #111827;
+      color: white;
+      padding: 11px 16px;
+      border-radius: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.2s ease;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .config-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .sidebar { width: 190px; flex-basis: 190px; }
+      .stats, .config-grid, .detail-grid { grid-template-columns: 1fr; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="login" id="loginView">
+    <form class="login-card" id="loginForm">
+      <div class="brand-mark">凭</div>
+      <h1>业务凭证中台</h1>
+      <p>登录后查看事件、凭证和推送状态。原型使用 mock 数据，不连接后端。</p>
+      <div class="field">
+        <label for="username">用户名</label>
+        <input id="username" autocomplete="username" value="tenant-admin" />
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" value="admin123" />
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+      <div class="login-hint" id="loginHint">原型登录成功，已进入运行监控。</div>
+    </form>
+  </section>
+
+  <section class="app" id="appView" hidden>
+    <aside class="sidebar">
+      <div class="logo"><span class="logo-dot">凭</span><span>业务凭证中台</span></div>
+      <nav id="menu">
+        <div class="menu-group">
+          <div class="menu-label">运行监控</div>
+          <button class="menu-item active" data-page="events">事件查询</button>
+          <button class="menu-item" data-page="vouchers">凭证查询</button>
+          <button class="menu-item" data-page="push">推送监控</button>
+        </div>
+        <div class="menu-group">
+          <div class="menu-label">基础配置</div>
+          <button class="menu-item" data-page="config">账套与科目</button>
+          <button class="menu-item" data-page="config">凭证模板</button>
+        </div>
+        <div class="menu-group">
+          <div class="menu-label">系统管理</div>
+          <button class="menu-item" data-page="config">用户与角色</button>
+          <button class="menu-item" data-page="config">租户管理</button>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h2 id="pageTitle">事件查询</h2>
+        <div class="user-area">
+          <span>租户管理员</span>
+          <span class="avatar">租</span>
+          <button class="btn" id="logoutBtn">退出登录</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page active" id="page-events">
+          <div class="page-header">
+            <div>
+              <h3>事件查询</h3>
+              <p>查看上游推送的业务事件、匹配结果和生成状态。</p>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><div class="stat-label">今日事件</div><div class="stat-value">128</div></div>
+            <div class="stat-card"><div class="stat-label">已生成</div><div class="stat-value" style="color:var(--success)">116</div></div>
+            <div class="stat-card"><div class="stat-label">未匹配</div><div class="stat-value" style="color:var(--warning)">8</div></div>
+            <div class="stat-card"><div class="stat-label">生成失败</div><div class="stat-value" style="color:var(--danger)">4</div></div>
+          </div>
+          <div class="panel">
+            <div class="filters">
+              <div class="filter"><label>来源事件号</label><input id="eventNoFilter" placeholder="如 LOAN-20261209-001" /></div>
+              <div class="filter"><label>状态</label><select id="eventStatusFilter"><option value="">全部</option><option>GENERATED</option><option>NOT_MATCHED</option><option>FAILED</option></select></div>
+              <div class="filter"><label>账套</label><select id="eventBookFilter"><option value="">全部</option><option>MOCK001</option><option>MOCK002</option></select></div>
+              <button class="btn btn-primary" onclick="renderEvents()">查询</button>
+              <button class="btn" onclick="resetEvents()">重置</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>来源事件号</th><th>来源系统</th><th>业务模型</th><th>事件类型</th><th>账套</th><th>业务日期</th><th>状态</th><th>凭证号</th><th>操作</th></tr></thead>
+                <tbody id="eventRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><span>共 128 条</span><button class="btn">上一页</button><button class="btn btn-primary">1</button><button class="btn">下一页</button></div>
+          </div>
+        </section>
+
+        <section class="page" id="page-vouchers">
+          <div class="page-header">
+            <div>
+              <h3>凭证查询</h3>
+              <p>查看凭证头、分录和推送结果。</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="filters">
+              <div class="filter"><label>凭证号</label><input id="voucherNoFilter" placeholder="如 记-202612-0001" /></div>
+              <div class="filter"><label>账套</label><select id="voucherBookFilter"><option value="">全部</option><option>MOCK001</option><option>MOCK002</option></select></div>
+              <div class="filter"><label>状态</label><select id="voucherStatusFilter"><option value="">全部</option><option>GENERATED</option><option>REVERSED</option></select></div>
+              <button class="btn btn-primary" onclick="renderVouchers()">查询</button>
+              <button class="btn" onclick="resetVouchers()">重置</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>凭证号</th><th>账套</th><th>凭证字</th><th>记账日期</th><th>借方合计</th><th>贷方合计</th><th>状态</th><th>推送</th><th>操作</th></tr></thead>
+                <tbody id="voucherRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><span>共 56 条</span><button class="btn">上一页</button><button class="btn btn-primary">1</button><button class="btn">下一页</button></div>
+          </div>
+        </section>
+
+        <section class="page" id="page-push">
+          <div class="page-header">
+            <div>
+              <h3>推送监控</h3>
+              <p>查看推送任务状态；失败任务可以重新排队。</p>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><div class="stat-label">待推送</div><div class="stat-value">12</div></div>
+            <div class="stat-card"><div class="stat-label">推送中</div><div class="stat-value" style="color:var(--processing)">3</div></div>
+            <div class="stat-card"><div class="stat-label">成功</div><div class="stat-value" style="color:var(--success)">41</div></div>
+            <div class="stat-card"><div class="stat-label">失败</div><div class="stat-value" style="color:var(--danger)">2</div></div>
+          </div>
+          <div class="panel">
+            <div class="filters">
+              <div class="filter"><label>状态</label><select id="pushStatusFilter"><option value="">全部</option><option>PENDING</option><option>PUSHING</option><option>SUCCESS</option><option>FAILED</option></select></div>
+              <div class="filter"><label>账套</label><select id="pushBookFilter"><option value="">全部</option><option>MOCK001</option><option>MOCK002</option></select></div>
+              <button class="btn btn-primary" onclick="renderPushTasks()">查询</button>
+              <button class="btn" onclick="resetPushTasks()">重置</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>凭证号</th><th>账套</th><th>状态</th><th>尝试次数</th><th>下次重试</th><th>下游凭证号</th><th>最近错误</th><th>操作</th></tr></thead>
+                <tbody id="pushRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><span>共 58 条</span><button class="btn">上一页</button><button class="btn btn-primary">1</button><button class="btn">下一页</button></div>
+          </div>
+        </section>
+
+        <section class="page" id="page-config">
+          <div class="page-header">
+            <div>
+              <h3>配置管理</h3>
+              <p>Phase 5B 页面，本轮先保留入口和交互占位。</p>
+            </div>
+          </div>
+          <div class="config-grid">
+            <div class="config-card"><div class="phase">5B · 基础配置</div><h4>账套管理</h4><p>维护账套编码、名称和下游平台类型。</p><button class="btn" onclick="showToast('账套管理将在 Phase 5B 实现')">查看占位</button></div>
+            <div class="config-card"><div class="phase">5B · 基础配置</div><h4>科目清单</h4><p>维护科目编码、名称、借贷方向和辅助核算要求。</p><button class="btn" onclick="showToast('科目清单将在 Phase 5B 实现')">查看占位</button></div>
+            <div class="config-card"><div class="phase">5B · 基础配置</div><h4>科目路由</h4><p>维护维度值到科目的路由关系。</p><button class="btn" onclick="showToast('科目路由将在 Phase 5B 实现')">查看占位</button></div>
+            <div class="config-card"><div class="phase">5B · 基础配置</div><h4>凭证模板</h4><p>维护模板、规则、试算、发布和版本。</p><button class="btn" onclick="showToast('凭证模板将在 Phase 5B 实现')">查看占位</button></div>
+            <div class="config-card"><div class="phase">5B · 系统管理</div><h4>用户与角色</h4><p>维护用户、角色和权限点。</p><button class="btn" onclick="showToast('用户与角色将在 Phase 5B 实现')">查看占位</button></div>
+            <div class="config-card"><div class="phase">5B · 平台管理</div><h4>租户管理</h4><p>平台管理员开通、停用租户和创建首个管理员。</p><button class="btn" onclick="showToast('租户管理将在 Phase 5B 实现')">查看占位</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </section>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header"><h3 id="modalTitle">详情</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const events = [
+      { no: 'LOAN-20261209-001', system: 'loan-core', modelCode: 'LOAN', modelName: '贷款', typeCode: 'DISBURSED', typeName: '放款', book: 'MOCK001', date: '2026-12-09', status: 'GENERATED', voucher: '记-202612-0001', amount: '100,000.00' },
+      { no: 'LOAN-20261209-002', system: 'loan-core', modelCode: 'LOAN', modelName: '贷款', typeCode: 'REPAY', typeName: '还款', book: 'MOCK001', date: '2026-12-09', status: 'NOT_MATCHED', voucher: '—', amount: '8,500.00' },
+      { no: 'LEASE-20261209-003', system: 'lease-core', modelCode: 'LEASE', modelName: '融资租赁', typeCode: 'RENT_RECEIVED', typeName: '收租', book: 'MOCK002', date: '2026-12-09', status: 'FAILED', voucher: '—', amount: '12,000.00' },
+      { no: 'LOAN-20261209-004', system: 'loan-core', modelCode: 'LOAN', modelName: '贷款', typeCode: 'DISBURSED', typeName: '放款', book: 'MOCK002', date: '2026-12-09', status: 'GENERATED', voucher: '记-202612-0004', amount: '66,000.00' },
+    ];
+    const vouchers = [
+      { no: '记-202612-0001', book: 'MOCK001', word: '记', date: '2026-12-09', debit: '100,000.00', credit: '100,000.00', status: 'GENERATED', push: 'SUCCESS' },
+      { no: '记-202612-0004', book: 'MOCK002', word: '记', date: '2026-12-09', debit: '66,000.00', credit: '66,000.00', status: 'GENERATED', push: 'FAILED' },
+      { no: '记-202612-0003', book: 'MOCK001', word: '记', date: '2026-12-08', debit: '12,000.00', credit: '12,000.00', status: 'GENERATED', push: 'PENDING' },
+    ];
+    let pushTasks = [
+      { id: 1, voucher: '记-202612-0001', book: 'MOCK001', status: 'SUCCESS', attempts: 1, next: '—', ext: 'MOCK-记-202612-0001', error: '—' },
+      { id: 2, voucher: '记-202612-0003', book: 'MOCK001', status: 'PENDING', attempts: 1, next: '2026-12-09 10:20:00', ext: '—', error: '下游暂时不可用' },
+      { id: 3, voucher: '记-202612-0004', book: 'MOCK002', status: 'FAILED', attempts: 6, next: '—', ext: '—', error: '超过最大重试次数' },
+      { id: 4, voucher: '记-202612-0005', book: 'MOCK002', status: 'PUSHING', attempts: 1, next: '—', ext: '—', error: '—' },
+    ];
+
+    const statusMap = {
+      GENERATED: ['success', '已生成'],
+      NOT_MATCHED: ['warning', '未匹配'],
+      FAILED: ['danger', '失败'],
+      REVERSED: ['danger', '已冲销'],
+      PENDING: ['warning', '待推送'],
+      PUSHING: ['processing', '推送中'],
+      SUCCESS: ['success', '成功'],
+    };
+
+    function tag(status) {
+      const [cls, text] = statusMap[status] || ['muted', status];
+      return `<span class="tag ${cls}">${text}</span>`;
+    }
+
+    function renderEvents() {
+      const no = document.getElementById('eventNoFilter').value.trim().toLowerCase();
+      const status = document.getElementById('eventStatusFilter').value;
+      const book = document.getElementById('eventBookFilter').value;
+      const rows = events.filter((e) =>
+        (!no || e.no.toLowerCase().includes(no)) &&
+        (!status || e.status === status) &&
+        (!book || e.book === book));
+      document.getElementById('eventRows').innerHTML = rows.length === 0
+        ? `<tr><td colspan="9"><div class="empty"><div class="empty-icon">⌕</div>没有符合条件的事件</div></td></tr>`
+        : rows.map((e) => `<tr>
+          <td class="mono">${e.no}</td><td>${e.system}</td><td>${e.modelName}</td><td>${e.typeName}</td>
+          <td>${e.book}</td><td>${e.date}</td><td>${tag(e.status)}</td><td class="mono">${e.voucher}</td>
+          <td><button class="btn-link" onclick="showEvent('${e.no}')">查看详情</button></td>
+        </tr>`).join('');
+    }
+
+    function renderVouchers() {
+      const no = document.getElementById('voucherNoFilter').value.trim().toLowerCase();
+      const book = document.getElementById('voucherBookFilter').value;
+      const status = document.getElementById('voucherStatusFilter').value;
+      const rows = vouchers.filter((v) =>
+        (!no || v.no.toLowerCase().includes(no)) &&
+        (!book || v.book === book) &&
+        (!status || v.status === status));
+      document.getElementById('voucherRows').innerHTML = rows.length === 0
+        ? `<tr><td colspan="9"><div class="empty"><div class="empty-icon">⌕</div>没有符合条件的凭证</div></td></tr>`
+        : rows.map((v) => `<tr>
+          <td class="mono">${v.no}</td><td>${v.book}</td><td>${v.word}</td><td>${v.date}</td>
+          <td style="text-align:right">${v.debit}</td><td style="text-align:right">${v.credit}</td>
+          <td>${tag(v.status)}</td><td>${tag(v.push)}</td>
+          <td><button class="btn-link" onclick="showVoucher('${v.no}')">查看详情</button></td>
+        </tr>`).join('');
+    }
+
+    function renderPushTasks() {
+      const status = document.getElementById('pushStatusFilter').value;
+      const book = document.getElementById('pushBookFilter').value;
+      const rows = pushTasks.filter((t) =>
+        (!status || t.status === status) && (!book || t.book === book));
+      document.getElementById('pushRows').innerHTML = rows.length === 0
+        ? `<tr><td colspan="8"><div class="empty"><div class="empty-icon">⌕</div>没有符合条件的推送任务</div></td></tr>`
+        : rows.map((t) => `<tr>
+          <td class="mono">${t.voucher}</td><td>${t.book}</td><td>${tag(t.status)}</td>
+          <td>${t.attempts}</td><td>${t.next}</td><td class="mono">${t.ext}</td><td>${t.error}</td>
+          <td>${t.status === 'FAILED' ? `<button class="btn-link" onclick="retry(${t.id})">重试</button>` : '—'}</td>
+        </tr>`).join('');
+    }
+
+    function showEvent(no) {
+      const e = events.find((item) => item.no === no);
+      document.getElementById('modalTitle').textContent = '事件详情';
+      document.getElementById('modalBody').innerHTML = `
+        <div class="detail-grid">
+          <div><div class="detail-label">来源事件号</div><div class="detail-value mono">${e.no}</div></div>
+          <div><div class="detail-label">状态</div><div class="detail-value">${tag(e.status)}</div></div>
+          <div><div class="detail-label">来源系统</div><div class="detail-value">${e.system}</div></div>
+          <div><div class="detail-label">账套</div><div class="detail-value">${e.book}</div></div>
+          <div><div class="detail-label">业务模型 / 事件类型</div><div class="detail-value">${e.modelName} / ${e.typeName}</div></div>
+          <div><div class="detail-label">业务日期</div><div class="detail-value">${e.date}</div></div>
+          <div><div class="detail-label">金额</div><div class="detail-value">${e.amount}</div></div>
+          <div><div class="detail-label">凭证号</div><div class="detail-value mono">${e.voucher}</div></div>
+        </div>
+        <div class="detail-label">原始报文</div>
+        <pre class="mono" style="background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:14px;overflow:auto">{
+  "sourceEventNo": "${e.no}",
+  "bizModel": "${e.modelCode}",
+  "eventType": "${e.typeCode}",
+  "amounts": [{"item": "PRINCIPAL", "amount": ${e.amount.replaceAll(',', '')}}]
+}</pre>`;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function showVoucher(no) {
+      const v = vouchers.find((item) => item.no === no);
+      document.getElementById('modalTitle').textContent = '凭证详情';
+      document.getElementById('modalBody').innerHTML = `
+        <div class="detail-grid">
+          <div><div class="detail-label">凭证号</div><div class="detail-value mono">${v.no}</div></div>
+          <div><div class="detail-label">账套</div><div class="detail-value">${v.book}</div></div>
+          <div><div class="detail-label">记账日期</div><div class="detail-value">${v.date}</div></div>
+          <div><div class="detail-label">推送状态</div><div class="detail-value">${tag(v.push)}</div></div>
+        </div>
+        <table>
+          <thead><tr><th>行号</th><th>摘要</th><th>科目</th><th>方向</th><th>金额</th><th>辅助核算</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>贷款放款</td><td>1001 银行存款</td><td>借</td><td style="text-align:right">${v.debit}</td><td>—</td></tr>
+            <tr><td>2</td><td>贷款放款</td><td>2001 贷款</td><td>贷</td><td style="text-align:right">${v.credit}</td><td>客户：C001</td></tr>
+          </tbody>
+        </table>`;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function retry(id) {
+      pushTasks = pushTasks.map((t) =>
+        t.id === id ? { ...t, status: 'PENDING', next: '刚刚' } : t);
+      renderPushTasks();
+      showToast('已重新排队，等待调度器领取');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function resetEvents() {
+      document.getElementById('eventNoFilter').value = '';
+      document.getElementById('eventStatusFilter').value = '';
+      document.getElementById('eventBookFilter').value = '';
+      renderEvents();
+    }
+
+    function resetVouchers() {
+      document.getElementById('voucherNoFilter').value = '';
+      document.getElementById('voucherBookFilter').value = '';
+      document.getElementById('voucherStatusFilter').value = '';
+      renderVouchers();
+    }
+
+    function resetPushTasks() {
+      document.getElementById('pushStatusFilter').value = '';
+      document.getElementById('pushBookFilter').value = '';
+      renderPushTasks();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      document.getElementById('loginHint').style.display = 'block';
+      setTimeout(() => {
+        document.getElementById('loginView').hidden = true;
+        document.getElementById('appView').hidden = false;
+      }, 260);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      document.getElementById('appView').hidden = true;
+      document.getElementById('loginView').hidden = false;
+      document.getElementById('loginHint').style.display = 'none';
+    });
+
+    document.querySelectorAll('.menu-item').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.menu-item').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        const page = button.dataset.page;
+        document.querySelectorAll('.page').forEach((item) => item.classList.remove('active'));
+        document.getElementById(`page-${page}`).classList.add('active');
+        document.getElementById('pageTitle').textContent = button.textContent;
+      });
+    });
+
+    document.getElementById('modalBackdrop').addEventListener('click', (event) => {
+      if (event.target === event.currentTarget) closeModal();
+    });
+
+    renderEvents();
+    renderVouchers();
+    renderPushTasks();
+  </script>
+</body>
+</html>

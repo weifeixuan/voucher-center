@@ -115,7 +115,7 @@ Phase 0 先交付地基：dev seed 数据、MyBatis 持久化约定、纯 Java �
 
 ## Further Notes
 
-- The temporary roadmap is `docs/业务凭证中台_实现路线图_v0.1.md`; delete it after execution.
+- The temporary roadmap is `docs/design/04-实现路线图.md`; delete it after execution.
 - The issue tracker is local Markdown under `.scratch/`, per `AGENTS.md`.
 - Reset the local database after V1 changes with `docker compose down -v` followed by `docker compose up -d`.
 - This spec covers Phase 0 only. Phase 1 and later get their own specs.

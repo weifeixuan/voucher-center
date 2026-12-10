@@ -9,12 +9,47 @@
         WHERE username = #{username}
     </select>
 
+    <select id="findById" resultType="com.example.voucher.module.system.infrastructure.entity.SysUserRow">
+        SELECT id, tenant_id, username, password_hash, real_name, user_type, status,
+               login_fail_count, lock_end_time, must_change_pwd, last_login_time, row_version
+        FROM sys_user
+        WHERE id = #{userId}
+    </select>
+
     <select id="findByTenant" resultType="com.example.voucher.module.system.infrastructure.entity.SysUserRow">
         SELECT id, tenant_id, username, password_hash, real_name, user_type, status,
                login_fail_count, lock_end_time, must_change_pwd, last_login_time, row_version
         FROM sys_user
         WHERE tenant_id = #{tenantId}
         ORDER BY id
+    </select>
+
+    <sql id="userFilters">
+        <if test="username != null and username != ''">
+            AND username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="realName != null and realName != ''">
+            AND real_name LIKE CONCAT('%', #{realName}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.system.infrastructure.entity.SysUserRow">
+        SELECT id, tenant_id, username, real_name, user_type, status, login_fail_count,
+               lock_end_time, must_change_pwd, last_login_time, row_version
+        FROM sys_user
+        WHERE tenant_id = #{tenantId}
+        <include refid="userFilters"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        WHERE tenant_id = #{tenantId}
+        <include refid="userFilters"/>
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

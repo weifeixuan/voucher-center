@@ -50,4 +50,5 @@ public class AuthController {
                 "userType", claims.getOrDefault("userType", ""),
                 "permissions", claims.getOrDefault("permissions", List.of())));
     }
+
 }

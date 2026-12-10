@@ -51,12 +51,85 @@ class RoleControllerIntegrationTest extends MysqlContainerSupport {
         assertThat(listRoleIds(token)).as("created role visible").contains(roleId);
     }
 
+    @Test
+    void roleListRejectsInvalidSize() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+
+        mockMvc.perform(get("/api/v1/roles").header("Authorization", token)
+                        .param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+    }
+
+    @Test
+    void roleRejectsDuplicateCode() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        mockMvc.perform(post("/api/v1/roles")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"roleCode":"RoleControllerTest-DUP","roleName":"重复角色"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/roles")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"roleCode":"RoleControllerTest-DUP","roleName":"重复角色"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROLE_CODE_EXISTS"));
+    }
+
+    @Test
+    void rolePermissionsCanBeReplaced() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        MvcResult created = mockMvc.perform(post("/api/v1/roles")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"roleCode":"RoleControllerTest-PERM","roleName":"权限角色"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        long roleId = JsonPath.<Number>read(created.getResponse().getContentAsString(),
+                "$.data.roleId").longValue();
+
+        mockMvc.perform(put("/api/v1/roles/{id}/permissions", roleId)
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"permissions\":[\"book:view\",\"account:view\"]}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/roles").header("Authorization", token)
+                        .param("roleCode", "RoleControllerTest-PERM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].permissions.length()").value(2));
+    }
+
+    @Test
+    void tenantAdminCannotGrantPlatformPermission() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        MvcResult created = mockMvc.perform(post("/api/v1/roles")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"roleCode":"RoleControllerTest-PLATFORM","roleName":"越权角色"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        long roleId = JsonPath.<Number>read(created.getResponse().getContentAsString(),
+                "$.data.roleId").longValue();
+
+        mockMvc.perform(put("/api/v1/roles/{id}/permissions", roleId)
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"permissions\":[\"platform:tenant:manage\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+    }
+
     private List<Long> listRoleIds(String token) throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/roles").header("Authorization", token))
                 .andExpect(status().isOk())
                 .andReturn();
         return JsonPath.<List<Object>>read(result.getResponse().getContentAsString(),
-                        "$.data[*].id").stream()
+                        "$.data.items[*].id").stream()
                 .map(value -> ((Number) value).longValue())
                 .toList();
     }

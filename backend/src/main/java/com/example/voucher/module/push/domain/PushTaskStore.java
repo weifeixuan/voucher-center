@@ -22,7 +22,10 @@ public interface PushTaskStore {
 
     Optional<PushTask> findTask(Long tenantId, Long taskId);
 
-    List<PushTaskView> findTasks(String status, String bookCode, int limit);
+    List<PushTaskView> findTasks(String status, String bookCode, String voucherNo,
+                                 int offset, int size);
+
+    long countTasks(String status, String bookCode, String voucherNo);
 
     void resetForRetry(Long tenantId, Long taskId);
 }

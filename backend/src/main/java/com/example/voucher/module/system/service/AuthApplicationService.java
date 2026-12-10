@@ -34,7 +34,7 @@ public class AuthApplicationService {
     public void changeOwnPassword(JwtAuthenticationToken token, String oldPassword,
                                   String newPassword) {
         Long userId = Long.valueOf((String) token.getToken().getClaims().get("sub"));
-        var identity = userRepository.findByUsername(token.getName())
+        var identity = userRepository.findById(userId)
                 .orElseThrow(() -> new BizException(ErrorCode.NOT_FOUND, "用户不存在"));
         if (!passwordHasher.matches(oldPassword, identity.passwordHash())) {
             throw new BizException(ErrorCode.PARAM_INVALID, "原密码不正确");

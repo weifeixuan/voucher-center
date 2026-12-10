@@ -78,8 +78,39 @@
         <if test="bookCode != null and bookCode != ''">
             AND b.book_code = #{bookCode}
         </if>
+        <if test="voucherNo != null and voucherNo != ''">
+            AND v.voucher_no LIKE CONCAT('%', #{voucherNo}, '%')
+        </if>
         ORDER BY t.id DESC
-        LIMIT #{limit}
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countViews" resultType="long">
+        SELECT COUNT(*)
+        FROM push_task t
+        JOIN vch v ON v.id = t.voucher_id
+        JOIN acct_book b ON b.id = v.acct_book_id
+        WHERE 1 = 1
+        <if test="status != null and status != ''">
+            AND t.status = #{status}
+        </if>
+        <if test="bookCode != null and bookCode != ''">
+            AND b.book_code = #{bookCode}
+        </if>
+        <if test="voucherNo != null and voucherNo != ''">
+            AND v.voucher_no LIKE CONCAT('%', #{voucherNo}, '%')
+        </if>
+    </select>
+
+    <select id="findSummariesByVoucherIds"
+            resultType="com.example.voucher.module.push.infrastructure.entity.PushTaskSummaryRow">
+        SELECT voucher_id, status, attempt_count, ext_voucher_no, error_msg, push_time
+        FROM push_task
+        WHERE tenant_id = #{tenantId}
+          AND voucher_id IN
+        <foreach collection="voucherIds" item="voucherId" open="(" separator="," close=")">
+            #{voucherId}
+        </foreach>
     </select>
 
     <update id="resetForRetry">

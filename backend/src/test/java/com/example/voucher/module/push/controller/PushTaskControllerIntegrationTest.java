@@ -168,6 +168,37 @@ class PushTaskControllerIntegrationTest extends MysqlContainerSupport {
                 "PushTaskTenant-MOCK900".equals(task.get("bookCode")));
     }
 
+    @Test
+    void pushTaskListReturnsPaginationContract() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        postDisbursed("PushTaskControllerTest-EPAGE", "T001", "MOCK001");
+
+        mockMvc.perform(get("/api/v1/push-tasks")
+                        .header("Authorization", token)
+                        .param("page", "1")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.size").value(1))
+                .andExpect(jsonPath("$.data.total").isNumber())
+                .andExpect(jsonPath("$.data.items").isArray());
+    }
+
+    @Test
+    void pushTaskListFiltersByVoucherNo() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        String voucherNo = postDisbursed("PushTaskControllerTest-EVOUCHER", "T001", "MOCK001");
+
+        mockMvc.perform(get("/api/v1/push-tasks")
+                        .header("Authorization", token)
+                        .param("voucherNo", voucherNo)
+                        .param("page", "1")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].voucherNo").value(voucherNo));
+    }
+
     private Map<String, Object> findTask(String token, String status, String voucherNo)
             throws Exception {
         return listTasks(token, status).stream()
@@ -187,10 +218,12 @@ class PushTaskControllerIntegrationTest extends MysqlContainerSupport {
     private List<Map<String, Object>> listTasks(String token, String status) throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/push-tasks")
                         .header("Authorization", token)
-                        .param("status", status))
+                        .param("status", status)
+                        .param("page", "1")
+                        .param("size", "100"))
                 .andExpect(status().isOk())
                 .andReturn();
-        return JsonPath.read(result.getResponse().getContentAsString(), "$.data");
+        return JsonPath.read(result.getResponse().getContentAsString(), "$.data.items");
     }
 
     private Long taskId(String sourceEventNo) {

@@ -1,10 +1,10 @@
 package com.example.voucher.module.system.controller;
 
 import com.example.voucher.common.api.ApiResponse;
-import com.example.voucher.common.context.TenantContext;
-import com.example.voucher.common.exception.BizException;
-import com.example.voucher.common.exception.ErrorCode;
-import com.example.voucher.module.system.domain.RoleRepository;
+import com.example.voucher.common.api.PageResult;
+import com.example.voucher.module.system.service.RoleApplicationService;
+import com.example.voucher.module.system.service.dto.RoleCreatedResponse;
+import com.example.voucher.module.system.service.dto.RoleListItemResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -15,20 +15,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/roles")
 public class RoleController {
 
-    private final RoleRepository roleRepository;
+    private final RoleApplicationService roleApplicationService;
 
-    public RoleController(RoleRepository roleRepository) {
-        this.roleRepository = roleRepository;
+    public RoleController(RoleApplicationService roleApplicationService) {
+        this.roleApplicationService = roleApplicationService;
     }
 
     public record CreateRoleRequest(@NotBlank String roleCode, @NotBlank String roleName,
@@ -39,50 +38,28 @@ public class RoleController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('SCOPE_system:role:manage')")
-    public ApiResponse<List<Map<String, Object>>> list() {
-        Long tenantId = requireTenant();
-        return ApiResponse.ok(roleRepository.findByTenant(tenantId).stream()
-                .map(role -> {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("id", role.id());
-                    row.put("roleCode", role.roleCode());
-                    row.put("roleName", role.roleName());
-                    row.put("builtIn", role.builtIn());
-                    row.put("permissions", roleRepository.permissions(tenantId, role.id()));
-                    return row;
-                }).toList());
+    @PreAuthorize("hasAuthority('SCOPE_system:role:view')")
+    public ApiResponse<PageResult<RoleListItemResponse>> list(
+            @RequestParam(required = false) String roleCode,
+            @RequestParam(required = false) String roleName,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return ApiResponse.ok(roleApplicationService.list(roleCode, roleName, page, size));
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('SCOPE_system:role:manage')")
-    public ApiResponse<Map<String, Object>> create(@Valid @RequestBody CreateRoleRequest request) {
-        Long tenantId = requireTenant();
-        Long roleId = roleRepository.createRole(tenantId, request.roleCode(), request.roleName(),
-                request.remark(), false, TenantContext.getUserId());
-        return ApiResponse.ok(Map.of("roleId", roleId));
+    public ApiResponse<RoleCreatedResponse> create(
+            @Valid @RequestBody CreateRoleRequest request) {
+        return ApiResponse.ok(roleApplicationService.create(request.roleCode(), request.roleName(),
+                request.remark()));
     }
 
     @PutMapping("/{id}/permissions")
     @PreAuthorize("hasAuthority('SCOPE_system:role:manage')")
     public ApiResponse<Void> replacePermissions(@PathVariable Long id,
                                                 @Valid @RequestBody UpdatePermissionsRequest request) {
-        Long tenantId = requireTenant();
-        var role = roleRepository.findById(tenantId, id)
-                .filter(item -> tenantId.equals(item.tenantId()))
-                .orElseThrow(() -> new BizException(ErrorCode.ROLE_NOT_FOUND, "角色不存在：" + id));
-        if (role.builtIn()) {
-            throw new BizException(ErrorCode.INVALID_STATE, "内置角色不允许修改权限");
-        }
-        roleRepository.replacePermissions(tenantId, id, request.permissions());
+        roleApplicationService.replacePermissions(id, request.permissions());
         return ApiResponse.ok(null);
-    }
-
-    private Long requireTenant() {
-        Long tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BizException(ErrorCode.TENANT_CONTEXT_MISSING, "缺少租户上下文");
-        }
-        return tenantId;
     }
 }

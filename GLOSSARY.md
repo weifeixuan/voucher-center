@@ -35,6 +35,8 @@
 | 下游 | `Downstream` | 接收凭证的财务系统：金蝶 K3、用友 NC。 |
 | 平台管理员 | `Platform admin` | 不属于任何租户，负责开通/停用租户、创建租户的第一个管理员。 |
 | 权限点 | `Permission code` | 由代码定义的页面/操作权限，如 `template:publish`、`event:rerun`。 |
+| 查看权限 | `View permission` | 允许查看页面和查询数据，如 `event:view`、`voucher:view`；不包含写操作。 |
+| 管理权限 | `Manage permission` | 允许新增、修改、发布、重试等写操作，如 `book:manage`、`template:manage`。 |
 
 ## 状态与枚举
 
@@ -68,6 +70,7 @@
 - 用「金额项」，不用「金额字段」。
 - 用「平台类型」或「下游平台」，不用「系统类型」。
 - 动作统一叫「红冲」，结果叫「红字凭证」；设计文档里出现的「冲销」视为同义词，后续逐步统一为「红冲」。状态字段仍叫「已冲销」（`REVERSED`）。
+- 业务模型和事件类型的接口同时返回 `code` 与中文 `desc`；前端显示中文，排障和原始报文保留 code。
 
 ## 使用方式
 

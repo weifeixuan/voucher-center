@@ -1,0 +1,1699 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>业务凭证中台 · Phase 5B 配置管理原型</title>
+    <style>
+      :root {
+        --primary: #1677ff;
+        --primary-soft: #e6f4ff;
+        --bg: #f5f7fa;
+        --surface: #fff;
+        --text: #1f2329;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --success: #16a34a;
+        --warning: #d97706;
+        --danger: #dc2626;
+        --sidebar: #001529;
+        --radius: 10px;
+        --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", Roboto, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .app {
+        min-height: 100vh;
+        display: flex;
+      }
+      .sidebar {
+        width: 232px;
+        flex: 0 0 232px;
+        background: var(--sidebar);
+        color: rgba(255, 255, 255, 0.82);
+        padding: 16px 12px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px 24px;
+        color: #fff;
+        font-weight: 600;
+      }
+      .logo-dot {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #1677ff, #69b1ff);
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+      }
+      .menu-group {
+        margin-bottom: 18px;
+      }
+      .menu-label {
+        padding: 0 12px 8px;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+      .menu-item {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.78);
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 8px;
+        margin-bottom: 4px;
+      }
+      .menu-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+      }
+      .menu-item.active {
+        background: var(--primary);
+        color: #fff;
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+      .topbar {
+        height: 64px;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+      }
+      .topbar h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+      .user-area {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+      }
+      .content {
+        padding: 24px;
+      }
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .page-header h3 {
+        margin: 0 0 6px;
+        font-size: 22px;
+      }
+      .page-header p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .btn {
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 8px;
+        height: 36px;
+        padding: 0 14px;
+        color: var(--text);
+      }
+      .btn:hover {
+        border-color: #9ca3af;
+      }
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #4096ff;
+        border-color: #4096ff;
+      }
+      .btn-danger {
+        color: var(--danger);
+        border-color: #fecaca;
+        background: #fff;
+      }
+      .btn-link {
+        border: 0;
+        background: transparent;
+        color: var(--primary);
+        padding: 0;
+        height: auto;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: end;
+        margin-bottom: 14px;
+      }
+      .filter {
+        min-width: 150px;
+      }
+      .filter label {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+      .filter input,
+      .filter select {
+        width: 100%;
+        height: 34px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0 10px;
+        background: #fff;
+        outline: none;
+      }
+      .filter input:focus,
+      .filter select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #f0f0f0;
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        background: #fafafa;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .mono {
+        font-family: "SFMono-Regular", Consolas, monospace;
+        font-size: 12px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        line-height: 20px;
+      }
+      .tag::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .tag.success {
+        color: var(--success);
+        background: #f0fdf4;
+      }
+      .tag.processing {
+        color: #2563eb;
+        background: #eff6ff;
+      }
+      .tag.warning {
+        color: var(--warning);
+        background: #fffbeb;
+      }
+      .tag.danger {
+        color: var(--danger);
+        background: #fef2f2;
+      }
+      .tag.muted {
+        color: var(--muted);
+        background: #f3f4f6;
+      }
+      .pagination {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        padding-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .empty {
+        padding: 48px 20px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .empty-icon {
+        font-size: 36px;
+        margin-bottom: 10px;
+        opacity: 0.4;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 20;
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+      .modal {
+        width: min(760px, 100%);
+        max-height: 88vh;
+        overflow: auto;
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      }
+      .modal.wide {
+        width: min(1040px, 100%);
+      }
+      .modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 2;
+      }
+      .modal-header h3 {
+        margin: 0;
+      }
+      .modal-body {
+        padding: 24px;
+      }
+      .modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+      }
+      .modal-close {
+        border: 0;
+        background: transparent;
+        font-size: 20px;
+        color: var(--muted);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 18px;
+      }
+      .field label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 10px;
+        background: #fff;
+        outline: none;
+      }
+      .field textarea {
+        min-height: 74px;
+        resize: vertical;
+      }
+      .field.full {
+        grid-column: 1 / -1;
+      }
+      .section-title {
+        margin: 22px 0 10px;
+        font-size: 15px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .rule-table input,
+      .rule-table select {
+        min-width: 88px;
+      }
+      .trial-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .trial-box {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .trial-box h4 {
+        margin: 0 0 10px;
+        font-size: 14px;
+      }
+      .toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        background: #111827;
+        color: #fff;
+        padding: 11px 16px;
+        border-radius: 9px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+        opacity: 0;
+        transform: translateY(8px);
+        transition: 0.2s;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .note {
+        padding: 10px 12px;
+        background: #f6ffed;
+        border: 1px solid #b7eb8f;
+        border-radius: 8px;
+        color: #3f6212;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      @media (max-width: 900px) {
+        .sidebar {
+          width: 190px;
+          flex-basis: 190px;
+        }
+        .form-grid,
+        .trial-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="logo"><span class="logo-dot">凭</span>业务凭证中台</div>
+        <div class="menu-group">
+          <div class="menu-label">系统管理</div>
+          <button class="menu-item active" data-page="tenants">租户管理</button>
+          <button class="menu-item" data-page="users">用户管理</button>
+          <button class="menu-item" data-page="roles">角色管理</button>
+        </div>
+        <div class="menu-group">
+          <div class="menu-label">基础配置</div>
+          <button class="menu-item" data-page="books">账套管理</button>
+          <button class="menu-item" data-page="accounts">科目清单</button>
+          <button class="menu-item" data-page="routes">科目路由</button>
+          <button class="menu-item" data-page="templates">模板管理</button>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <h2 id="pageTitle">租户管理</h2>
+          <div class="user-area">
+            <span>平台管理员</span><span class="avatar">管</span>
+          </div>
+        </header>
+        <div class="content">
+          <section class="page active" id="page-tenants">
+            <div class="page-header">
+              <div>
+                <h3>租户管理</h3>
+                <p>平台管理员开通租户、创建首个管理员并启停租户。</p>
+              </div>
+              <button class="btn btn-primary" data-open="tenantModal">
+                开通租户
+              </button>
+            </div>
+            <div class="panel">
+              <div class="filters">
+                <div class="filter">
+                  <label>租户编码</label><input placeholder="T001" />
+                </div>
+                <div class="filter">
+                  <label>租户名称</label><input placeholder="测试租户" />
+                </div>
+                <div class="filter">
+                  <label>状态</label
+                  ><select>
+                    <option>全部</option>
+                    <option>启用</option>
+                    <option>停用</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" data-toast="已按条件查询租户">
+                  查询
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>租户编码</th>
+                      <th>租户名称</th>
+                      <th>状态</th>
+                      <th>创建时间</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">T001</td>
+                      <td>测试租户</td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>2026-12-01 09:20</td>
+                      <td>
+                        <button class="btn-link" data-toast="已打开租户详情">
+                          详情
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">T002</td>
+                      <td>华东租赁</td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>2026-12-05 14:10</td>
+                      <td>
+                        <button class="btn-link" data-toast="已打开租户详情">
+                          详情
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">T003</td>
+                      <td>华南小贷</td>
+                      <td><span class="tag muted">停用</span></td>
+                      <td>2026-12-06 11:32</td>
+                      <td>
+                        <button class="btn-link" data-toast="已打开租户详情">
+                          详情
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 3 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-users">
+            <div class="page-header">
+              <div>
+                <h3>用户管理</h3>
+                <p>维护本租户用户、角色和登录状态。</p>
+              </div>
+              <button class="btn btn-primary" data-open="userModal">
+                新建用户
+              </button>
+            </div>
+            <div class="panel">
+              <div class="filters">
+                <div class="filter">
+                  <label>用户名</label><input placeholder="tenant-admin" />
+                </div>
+                <div class="filter">
+                  <label>姓名</label><input placeholder="租户管理员" />
+                </div>
+                <div class="filter">
+                  <label>状态</label
+                  ><select>
+                    <option>全部</option>
+                    <option>启用</option>
+                    <option>停用</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" data-toast="已按条件查询用户">
+                  查询
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>用户名</th>
+                      <th>姓名</th>
+                      <th>角色</th>
+                      <th>状态</th>
+                      <th>需改密</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">tenant-admin</td>
+                      <td>租户管理员</td>
+                      <td>租户管理员</td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>否</td>
+                      <td>
+                        <button
+                          class="btn-link"
+                          data-toast="已打开重置密码确认"
+                        >
+                          重置密码
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">finance01</td>
+                      <td>财务小王</td>
+                      <td>财务查看</td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>是</td>
+                      <td>
+                        <button class="btn-link" data-toast="已打开编辑角色">
+                          编辑角色
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">audit01</td>
+                      <td>审计小李</td>
+                      <td>只读审计</td>
+                      <td><span class="tag muted">停用</span></td>
+                      <td>否</td>
+                      <td>
+                        <button class="btn-link" data-toast="已打开启用确认">
+                          启用
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 3 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-roles">
+            <div class="page-header">
+              <div>
+                <h3>角色管理</h3>
+                <p>按权限点组合角色；内置角色不可修改权限。</p>
+              </div>
+              <button class="btn btn-primary" data-open="roleModal">
+                新建角色
+              </button>
+            </div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>角色编码</th>
+                      <th>角色名称</th>
+                      <th>内置</th>
+                      <th>权限数</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">TENANT_ADMIN</td>
+                      <td>租户管理员</td>
+                      <td>是</td>
+                      <td>16</td>
+                      <td><span class="tag muted">内置只读</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">FINANCE_VIEW</td>
+                      <td>财务查看</td>
+                      <td>否</td>
+                      <td>5</td>
+                      <td>
+                        <button class="btn-link" data-open="permissionModal">
+                          编辑权限
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">AUDIT_READONLY</td>
+                      <td>只读审计</td>
+                      <td>否</td>
+                      <td>4</td>
+                      <td>
+                        <button class="btn-link" data-open="permissionModal">
+                          编辑权限
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 3 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-books">
+            <div class="page-header">
+              <div>
+                <h3>账套管理</h3>
+                <p>一本账只推送一个下游平台，账套编码创建后不可修改。</p>
+              </div>
+              <button class="btn btn-primary" data-open="bookModal">
+                新建账套
+              </button>
+            </div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>账套编码</th>
+                      <th>账套名称</th>
+                      <th>目标平台</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">MOCK001</td>
+                      <td>模拟账套</td>
+                      <td><span class="tag processing">MOCK</span></td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>
+                        <button class="btn-link" data-open="bookModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">NC001</td>
+                      <td>用友主账套</td>
+                      <td><span class="tag warning">YONYOU_NC</span></td>
+                      <td><span class="tag success">启用</span></td>
+                      <td>
+                        <button class="btn-link" data-open="bookModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">K3001</td>
+                      <td>金蝶测试账套</td>
+                      <td><span class="tag processing">KINGDEE_K3</span></td>
+                      <td><span class="tag muted">停用</span></td>
+                      <td>
+                        <button class="btn-link" data-open="bookModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 3 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-accounts">
+            <div class="page-header">
+              <div>
+                <h3>科目清单</h3>
+                <p>科目属于具体账套；模板和路由只能引用当前账套的科目。</p>
+              </div>
+              <div>
+                <button class="btn" data-open="importModal">批量导入</button>
+                <button class="btn btn-primary" data-open="accountModal">
+                  新建科目
+                </button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="filters">
+                <div class="filter">
+                  <label>账套</label
+                  ><select>
+                    <option>MOCK001 · 模拟账套</option>
+                    <option>NC001 · 用友主账套</option>
+                  </select>
+                </div>
+                <div class="filter">
+                  <label>科目编码</label><input placeholder="1001" />
+                </div>
+                <div class="filter">
+                  <label>科目名称</label><input placeholder="银行存款" />
+                </div>
+                <button class="btn btn-primary" data-toast="已按条件查询科目">
+                  查询
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>科目编码</th>
+                      <th>科目名称</th>
+                      <th>上级科目</th>
+                      <th>辅助核算</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">1001</td>
+                      <td>银行存款</td>
+                      <td>-</td>
+                      <td>否</td>
+                      <td>
+                        <button class="btn-link" data-open="accountModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">2001</td>
+                      <td>贷款</td>
+                      <td>-</td>
+                      <td>否</td>
+                      <td>
+                        <button class="btn-link" data-open="accountModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">2002</td>
+                      <td>利息收入</td>
+                      <td>-</td>
+                      <td>否</td>
+                      <td>
+                        <button class="btn-link" data-open="accountModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">1122</td>
+                      <td>个人消费贷</td>
+                      <td>-</td>
+                      <td>客户、产品</td>
+                      <td>
+                        <button class="btn-link" data-open="accountModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 4 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-routes">
+            <div class="page-header">
+              <div>
+                <h3>科目路由</h3>
+                <p>维度值到科目的对照关系，用于模板中的 ROUTE 科目来源。</p>
+              </div>
+              <button class="btn btn-primary" data-open="routeModal">
+                新建路由
+              </button>
+            </div>
+            <div class="panel">
+              <div class="filters">
+                <div class="filter">
+                  <label>账套</label
+                  ><select>
+                    <option>MOCK001 · 模拟账套</option>
+                    <option>NC001 · 用友主账套</option>
+                  </select>
+                </div>
+                <div class="filter">
+                  <label>路由维度</label><input placeholder="PRODUCT" />
+                </div>
+                <div class="filter">
+                  <label>维度值编码</label><input placeholder="P01" />
+                </div>
+                <button class="btn btn-primary" data-toast="已按条件查询路由">
+                  查询
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>路由维度</th>
+                      <th>维度值编码</th>
+                      <th>科目编码</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">PRODUCT</td>
+                      <td class="mono">P01</td>
+                      <td class="mono">1122</td>
+                      <td>
+                        <button class="btn-link" data-open="routeModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">BRANCH</td>
+                      <td class="mono">SH01</td>
+                      <td class="mono">1122</td>
+                      <td>
+                        <button class="btn-link" data-open="routeModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 2 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+
+          <section class="page" id="page-templates">
+            <div class="page-header">
+              <div>
+                <h3>模板管理</h3>
+                <p>
+                  模板头 + 匹配条件 + 分录规则；支持试算、发布、停用和新版本。
+                </p>
+              </div>
+              <button class="btn btn-primary" data-open="templateModal">
+                新建模板
+              </button>
+            </div>
+            <div class="panel">
+              <div class="filters">
+                <div class="filter">
+                  <label>模板编码</label><input placeholder="LOAN_DISBURSED" />
+                </div>
+                <div class="filter">
+                  <label>业务模型</label
+                  ><select>
+                    <option>全部</option>
+                    <option>贷款</option>
+                    <option>融资租赁</option>
+                  </select>
+                </div>
+                <div class="filter">
+                  <label>事件类型</label
+                  ><select>
+                    <option>全部</option>
+                    <option>放款</option>
+                    <option>还款</option>
+                  </select>
+                </div>
+                <div class="filter">
+                  <label>状态</label
+                  ><select>
+                    <option>全部</option>
+                    <option>草稿</option>
+                    <option>已发布</option>
+                    <option>已停用</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" data-toast="已按条件查询模板">
+                  查询
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>模板编码</th>
+                      <th>模板名称</th>
+                      <th>业务模型</th>
+                      <th>事件类型</th>
+                      <th>凭证字</th>
+                      <th>版本</th>
+                      <th>状态</th>
+                      <th>优先级</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">LOAN_DISBURSED</td>
+                      <td>贷款放款</td>
+                      <td>贷款</td>
+                      <td>放款</td>
+                      <td>记</td>
+                      <td>v1</td>
+                      <td><span class="tag success">已发布</span></td>
+                      <td>0</td>
+                      <td>
+                        <button class="btn-link" data-open="templateModal">
+                          查看
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">LOAN_REPAY</td>
+                      <td>贷款还款</td>
+                      <td>贷款</td>
+                      <td>还款</td>
+                      <td>记</td>
+                      <td>v1</td>
+                      <td><span class="tag success">已发布</span></td>
+                      <td>0</td>
+                      <td>
+                        <button class="btn-link" data-open="templateModal">
+                          查看
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="mono">LOAN_REPAY</td>
+                      <td>贷款还款</td>
+                      <td>贷款</td>
+                      <td>还款</td>
+                      <td>记</td>
+                      <td>v2</td>
+                      <td><span class="tag warning">草稿</span></td>
+                      <td>10</td>
+                      <td>
+                        <button class="btn-link" data-open="templateModal">
+                          编辑
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="pagination">共 3 条 · 第 1 / 1 页</div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="tenantModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>开通租户</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>租户编码</label><input value="T004" />
+            </div>
+            <div class="field">
+              <label>租户名称</label><input value="新租户" />
+            </div>
+            <div class="field">
+              <label>管理员用户名</label><input value="tenant-admin" />
+            </div>
+            <div class="field">
+              <label>管理员姓名</label><input value="租户管理员" />
+            </div>
+            <div class="field full">
+              <label>初始密码</label><input type="password" value="Temp12345" />
+            </div>
+          </div>
+          <p class="hint">
+            开通后自动创建租户管理员角色和首个管理员账号，初始密码登录后强制修改。
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：租户已开通"
+          >
+            确认开通
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="userModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>新建用户</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>用户名</label><input value="finance02" />
+            </div>
+            <div class="field">
+              <label>姓名</label><input value="财务小张" />
+            </div>
+            <div class="field">
+              <label>初始密码</label><input type="password" value="Temp12345" />
+            </div>
+            <div class="field">
+              <label>角色</label
+              ><select>
+                <option>财务查看</option>
+                <option>只读审计</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：用户已创建"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="roleModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>新建角色</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>角色编码</label><input value="FINANCE_EDITOR" />
+            </div>
+            <div class="field">
+              <label>角色名称</label><input value="财务编辑" />
+            </div>
+            <div class="field full">
+              <label>备注</label><textarea>可维护账套、科目和模板</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：角色已创建"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="permissionModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>编辑权限 · 财务查看</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <p class="section-title">运行监控</p>
+          <div class="form-grid">
+            <label><input type="checkbox" checked /> 事件查看 event:view</label>
+            <label
+              ><input type="checkbox" checked /> 凭证查看 voucher:view</label
+            >
+            <label><input type="checkbox" checked /> 推送查看 push:view</label>
+            <label><input type="checkbox" /> 推送重试 push:retry</label>
+          </div>
+          <p class="section-title">基础配置</p>
+          <div class="form-grid">
+            <label><input type="checkbox" checked /> 账套查看 book:view</label>
+            <label
+              ><input type="checkbox" checked /> 科目查看 account:view</label
+            >
+            <label><input type="checkbox" checked /> 路由查看 route:view</label>
+            <label
+              ><input type="checkbox" checked /> 模板查看 template:view</label
+            >
+            <label><input type="checkbox" /> 账套管理 book:manage</label>
+            <label><input type="checkbox" /> 模板发布 template:publish</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：角色权限已保存"
+          >
+            保存权限
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="bookModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>账套</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>账套编码</label><input value="MOCK002" />
+            </div>
+            <div class="field">
+              <label>账套名称</label><input value="模拟账套二" />
+            </div>
+            <div class="field">
+              <label>目标平台</label
+              ><select>
+                <option>MOCK</option>
+                <option>YONYOU_NC</option>
+                <option>KINGDEE_K3</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>状态</label
+              ><select>
+                <option>启用</option>
+                <option>停用</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：账套已保存"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="accountModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>科目</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>科目编码</label><input value="1003" />
+            </div>
+            <div class="field">
+              <label>科目名称</label><input value="银行存款-一般户" />
+            </div>
+            <div class="field">
+              <label>上级科目</label><input value="1001" />
+            </div>
+            <div class="field full">
+              <label>辅助核算要求</label
+              ><input placeholder="如 CUSTOMER,PRODUCT" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：科目已保存"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="importModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>批量导入科目</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="note">
+            首版使用结构化 JSON
+            批量接口，不做文件上传。导入前校验科目编码在当前账套内唯一。
+          </div>
+          <div class="field" style="margin-top: 16px">
+            <label>科目 JSON</label
+            ><textarea>
+[{"accountCode":"1004","accountName":"其他货币资金","assistRequired":""}]</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：科目已导入"
+          >
+            开始导入
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="routeModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>科目路由</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>路由维度</label><input value="PRODUCT" />
+            </div>
+            <div class="field">
+              <label>维度值编码</label><input value="P02" />
+            </div>
+            <div class="field full">
+              <label>科目编码</label
+              ><select>
+                <option>1122 · 个人消费贷</option>
+                <option>2001 · 贷款</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button
+          ><button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：路由已保存"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="templateModal">
+      <div class="modal wide">
+        <div class="modal-header">
+          <h3>模板编辑 · 贷款还款</h3>
+          <button class="modal-close" data-close>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>模板编码</label><input value="LOAN_REPAY" />
+            </div>
+            <div class="field">
+              <label>模板名称</label><input value="贷款还款" />
+            </div>
+            <div class="field">
+              <label>业务模型</label
+              ><select>
+                <option>贷款</option>
+                <option>融资租赁</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>事件类型</label
+              ><select>
+                <option>还款</option>
+                <option>放款</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>适用账套</label
+              ><select>
+                <option>全部账套</option>
+                <option>MOCK001 · 模拟账套</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>凭证字</label
+              ><select>
+                <option>记</option>
+                <option>收</option>
+                <option>付</option>
+              </select>
+            </div>
+            <div class="field"><label>优先级</label><input value="0" /></div>
+            <div class="field">
+              <label>摘要模板</label><input value="贷款还款" />
+            </div>
+            <div class="field full">
+              <label>匹配条件 JSON</label
+              ><textarea>[{"code":"PRODUCT","values":["P01"]}]</textarea>
+            </div>
+          </div>
+
+          <p class="section-title">分录规则</p>
+          <p class="hint">
+            固定科目从当前账套的科目清单选择；路由规则选择路由维度，实际科目由事件维度值查科目路由得到。
+          </p>
+          <div class="table-wrap">
+            <table class="rule-table">
+              <thead>
+                <tr>
+                  <th>行</th>
+                  <th>规则</th>
+                  <th>方向</th>
+                  <th>科目来源</th>
+                  <th>科目/维度</th>
+                  <th>金额来源</th>
+                  <th>金额项/值</th>
+                  <th>跳过 0</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><input value="R1" style="width: 64px" /></td>
+                  <td>
+                    <select>
+                      <option>借</option>
+                      <option>贷</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>固定科目</option>
+                      <option>路由</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>1001 · 银行存款</option>
+                      <option>2001 · 贷款</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>平衡项</option>
+                      <option>金额项</option>
+                    </select>
+                  </td>
+                  <td><input value="-" style="width: 80px" /></td>
+                  <td><input type="checkbox" checked /></td>
+                  <td>
+                    <button class="btn-link" data-toast="原型：已删除规则">
+                      删除
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><input value="R2" style="width: 64px" /></td>
+                  <td>
+                    <select>
+                      <option>贷</option>
+                      <option>借</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>固定科目</option>
+                      <option>路由</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>2001 · 贷款</option>
+                      <option>2002 · 利息收入</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>金额项</option>
+                      <option>平衡项</option>
+                    </select>
+                  </td>
+                  <td><input value="PRINCIPAL" style="width: 100px" /></td>
+                  <td><input type="checkbox" checked /></td>
+                  <td>
+                    <button class="btn-link" data-toast="原型：已删除规则">
+                      删除
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><input value="R3" style="width: 64px" /></td>
+                  <td>
+                    <select>
+                      <option>贷</option>
+                      <option>借</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>固定科目</option>
+                      <option>路由</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>2002 · 利息收入</option>
+                      <option>2001 · 贷款</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select>
+                      <option>金额项</option>
+                      <option>平衡项</option>
+                    </select>
+                  </td>
+                  <td><input value="INTEREST" style="width: 100px" /></td>
+                  <td><input type="checkbox" checked /></td>
+                  <td>
+                    <button class="btn-link" data-toast="原型：已删除规则">
+                      删除
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <button
+            class="btn"
+            style="margin-top: 10px"
+            data-toast="原型：已新增一行规则"
+          >
+            新增规则
+          </button>
+
+          <p class="section-title">试算</p>
+          <div class="trial-grid">
+            <div class="trial-box">
+              <h4>示例数据</h4>
+              <div class="form-grid">
+                <div class="field">
+                  <label>账套</label
+                  ><select>
+                    <option>MOCK001 · 模拟账套</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>业务日期</label><input value="2026-12-10" />
+                </div>
+                <div class="field full">
+                  <label>金额项 JSON</label
+                  ><textarea>{"PRINCIPAL":100000,"INTEREST":5000}</textarea>
+                </div>
+                <div class="field full">
+                  <label>维度 JSON</label
+                  ><textarea>
+[{"code":"PRODUCT","valueCode":"P01","valueName":"个人消费贷"}]</textarea>
+                </div>
+              </div>
+              <button
+                class="btn btn-primary"
+                style="margin-top: 10px"
+                data-toast="原型：试算通过"
+              >
+                执行试算
+              </button>
+            </div>
+            <div class="trial-box">
+              <h4>试算结果 · BALANCED</h4>
+              <table>
+                <thead>
+                  <tr>
+                    <th>方向</th>
+                    <th>科目</th>
+                    <th>金额</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="tag success">借</span></td>
+                    <td>1001 银行存款</td>
+                    <td>105,000.00</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag warning">贷</span></td>
+                    <td>2001 贷款</td>
+                    <td>100,000.00</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag warning">贷</span></td>
+                    <td>2002 利息收入</td>
+                    <td>5,000.00</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="hint">
+                借方合计 105,000.00 · 贷方合计 105,000.00 · 试算不落库
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close>取消</button>
+          <button class="btn" data-close data-toast="原型：模板草稿已保存">
+            保存草稿
+          </button>
+          <button
+            class="btn btn-primary"
+            data-close
+            data-toast="原型：模板已发布"
+          >
+            发布
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script>
+      const titleMap = {
+        tenants: "租户管理",
+        users: "用户管理",
+        roles: "角色管理",
+        books: "账套管理",
+        accounts: "科目清单",
+        routes: "科目路由",
+        templates: "模板管理",
+      };
+
+      function showPage(page) {
+        document
+          .querySelectorAll(".page")
+          .forEach((item) => item.classList.remove("active"));
+        document
+          .querySelectorAll(".menu-item")
+          .forEach((item) => item.classList.remove("active"));
+        document.getElementById("page-" + page).classList.add("active");
+        document
+          .querySelector('[data-page="' + page + '"]')
+          .classList.add("active");
+        document.getElementById("pageTitle").textContent = titleMap[page];
+      }
+
+      document.querySelectorAll("[data-page]").forEach((button) => {
+        button.addEventListener("click", () => showPage(button.dataset.page));
+      });
+
+      document.querySelectorAll("[data-open]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.getElementById(button.dataset.open).classList.add("open");
+        });
+      });
+
+      document.querySelectorAll("[data-close]").forEach((button) => {
+        button.addEventListener("click", () => {
+          button.closest(".modal-backdrop").classList.remove("open");
+        });
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+        backdrop.addEventListener("click", (event) => {
+          if (event.target === backdrop) backdrop.classList.remove("open");
+        });
+      });
+
+      let toastTimer;
+      function toast(message) {
+        const el = document.getElementById("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      document.querySelectorAll("[data-toast]").forEach((button) => {
+        button.addEventListener("click", () => toast(button.dataset.toast));
+      });
+    </script>
+  </body>
+</html>

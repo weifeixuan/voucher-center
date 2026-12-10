@@ -180,6 +180,11 @@ class EventGenerationUseCaseTest {
         public Optional<String> findVoucherNo(long tenantId, long eventId) {
             return Optional.of("V-001");
         }
+
+        @Override
+        public Map<Long, String> findVoucherNos(long tenantId, List<Long> eventIds) {
+            return Map.of();
+        }
     }
 
     private static final class RecordingPushRegistrar implements PushTaskRegistrarPort {

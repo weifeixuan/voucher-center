@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /** 业务事件的 MyBatis 适配器。 */
 @Component
@@ -67,6 +68,16 @@ public class DbEventRepository implements EventRepository {
     public Optional<String> findVoucherNo(long tenantId, long eventId) {
         return Optional.ofNullable(
                 voucherMapper.findVoucherNoByEventId(tenantId, eventId));
+    }
+
+    @Override
+    public Map<Long, String> findVoucherNos(long tenantId, List<Long> eventIds) {
+        if (eventIds.isEmpty()) {
+            return Map.of();
+        }
+        return voucherMapper.findVoucherNosByEventIds(tenantId, eventIds).stream()
+                .collect(Collectors.toMap(row -> row.getEventId(), row -> row.getVoucherNo(),
+                        (left, right) -> left));
     }
 
     private EventRecord toRecord(BizEventRow row) {

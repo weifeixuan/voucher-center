@@ -16,7 +16,23 @@ public interface BookMapper {
 
     java.util.List<AcctBookRow> findByTenant(@Param("tenantId") Long tenantId);
 
+    List<AcctBookRow> findPage(@Param("tenantId") Long tenantId,
+                               @Param("bookCode") String bookCode,
+                               @Param("bookName") String bookName,
+                               @Param("targetSystem") String targetSystem,
+                               @Param("status") String status,
+                               @Param("offset") int offset,
+                               @Param("size") int size);
+
+    long countPage(@Param("tenantId") Long tenantId,
+                   @Param("bookCode") String bookCode,
+                   @Param("bookName") String bookName,
+                   @Param("targetSystem") String targetSystem,
+                   @Param("status") String status);
+
     AcctBookRow findById(@Param("bookId") Long bookId);
+
+    List<AcctBookRow> findOptions(@Param("tenantId") Long tenantId);
 
     void insert(Map<String, Object> row);
 

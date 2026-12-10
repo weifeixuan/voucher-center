@@ -40,4 +40,8 @@ public interface TemplateMapper {
                      @Param("rules") List<Map<String, Object>> rules);
 
     void deleteRules(@Param("templateId") Long templateId);
+
+    long countRulesByAccount(@Param("tenantId") Long tenantId,
+                             @Param("bookId") Long bookId,
+                             @Param("accountCode") String accountCode);
 }

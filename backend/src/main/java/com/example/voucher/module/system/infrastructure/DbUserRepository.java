@@ -33,6 +33,12 @@ public class DbUserRepository implements UserRepository {
     }
 
     @Override
+    public Optional<UserIdentity> findById(Long userId) {
+        return TenantContext.runWithoutTenant(() -> Optional.ofNullable(
+                userMapper.findById(userId)).map(this::toIdentity));
+    }
+
+    @Override
     public List<UserIdentity> findByTenant(Long tenantId) {
         return userMapper.findByTenant(tenantId).stream().map(this::toIdentity).toList();
     }

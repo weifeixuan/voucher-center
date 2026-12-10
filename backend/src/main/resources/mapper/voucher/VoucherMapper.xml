@@ -49,7 +49,77 @@
 
     <select id="findEntriesForPush"
             resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherEntryRow">
-        SELECT line_no, summary, account_code, account_name, side, amount, assist_json
+        SELECT line_no, summary, account_code, account_name, side, amount, assist_json, rule_code
+        FROM vch_entry
+        WHERE tenant_id = #{tenantId} AND voucher_id = #{voucherId}
+        ORDER BY line_no
+    </select>
+
+    <select id="findVoucherNosByEventIds"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherEventNoRow">
+        SELECT event_id, voucher_no
+        FROM vch
+        WHERE tenant_id = #{tenantId}
+          AND event_id IN
+        <foreach collection="eventIds" item="eventId" open="(" separator="," close=")">
+            #{eventId}
+        </foreach>
+        ORDER BY id
+    </select>
+
+    <sql id="voucherFilters">
+        <if test="bookCode != null and bookCode != ''">
+            AND b.book_code = #{bookCode}
+        </if>
+        <if test="voucherNo != null and voucherNo != ''">
+            AND v.voucher_no LIKE CONCAT('%', #{voucherNo}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        <if test="postingDateFrom != null">
+            AND v.posting_date &gt;= #{postingDateFrom}
+        </if>
+        <if test="postingDateTo != null">
+            AND v.posting_date &lt;= #{postingDateTo}
+        </if>
+    </sql>
+
+    <select id="findPage"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherListRow">
+        SELECT v.id, v.voucher_no, b.book_code, v.voucher_word, v.posting_date,
+               v.total_debit, v.total_credit, v.entry_count, v.status, v.summary,
+               v.is_reversal AS reversal, v.create_time
+        FROM vch v
+        JOIN acct_book b ON b.id = v.acct_book_id
+        WHERE 1 = 1
+        <include refid="voucherFilters"/>
+        ORDER BY v.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM vch v
+        JOIN acct_book b ON b.id = v.acct_book_id
+        WHERE 1 = 1
+        <include refid="voucherFilters"/>
+    </select>
+
+    <select id="findDetailById"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherDetailRow">
+        SELECT v.id, v.voucher_no, b.book_code, v.voucher_word, v.posting_date,
+               v.total_debit, v.total_credit, v.entry_count, v.status, v.summary,
+               v.is_reversal AS reversal, v.create_time, v.event_id, v.template_id,
+               v.source_type, v.maker, v.update_time
+        FROM vch v
+        JOIN acct_book b ON b.id = v.acct_book_id
+        WHERE v.id = #{id}
+    </select>
+
+    <select id="findEntries"
+            resultType="com.example.voucher.module.voucher.infrastructure.entity.VoucherEntryRow">
+        SELECT line_no, summary, account_code, account_name, side, amount, assist_json, rule_code
         FROM vch_entry
         WHERE tenant_id = #{tenantId} AND voucher_id = #{voucherId}
         ORDER BY line_no

@@ -12,6 +12,7 @@ public class VoucherEntryRow {
     private String side;
     private BigDecimal amount;
     private String assistJson;
+    private String ruleCode;
 
     public Integer getLineNo() {
         return lineNo;
@@ -67,5 +68,13 @@ public class VoucherEntryRow {
 
     public void setAssistJson(String assistJson) {
         this.assistJson = assistJson;
+    }
+
+    public String getRuleCode() {
+        return ruleCode;
+    }
+
+    public void setRuleCode(String ruleCode) {
+        this.ruleCode = ruleCode;
     }
 }

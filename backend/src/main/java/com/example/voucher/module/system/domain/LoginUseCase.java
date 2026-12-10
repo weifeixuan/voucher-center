@@ -17,12 +17,14 @@ public class LoginUseCase {
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
     private final JwtTokenIssuer tokenIssuer;
+    private final TenantStatusPort tenantStatusPort;
 
     public LoginUseCase(UserRepository userRepository, PasswordHasher passwordHasher,
-                        JwtTokenIssuer tokenIssuer) {
+                        JwtTokenIssuer tokenIssuer, TenantStatusPort tenantStatusPort) {
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
         this.tokenIssuer = tokenIssuer;
+        this.tenantStatusPort = tenantStatusPort;
     }
 
     public LoginResult login(String username, String password) {
@@ -39,6 +41,9 @@ public class LoginUseCase {
                     ? LocalDateTime.now().plusMinutes(LOCK_MINUTES) : null;
             userRepository.recordLoginFailure(user.tenantId(), user.userId(), lockEnd);
             throw new BizException(ErrorCode.INVALID_CREDENTIALS, "用户名或密码错误");
+        }
+        if (!tenantStatusPort.isEnabled(user.tenantId())) {
+            throw new BizException(ErrorCode.TENANT_DISABLED, "租户已停用");
         }
         userRepository.recordLoginSuccess(user.tenantId(), user.userId());
         AuthenticatedUser authenticated = new AuthenticatedUser(user.userId(), user.tenantId(),

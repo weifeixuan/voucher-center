@@ -9,6 +9,8 @@ public interface UserRepository {
 
     Optional<UserIdentity> findByUsername(String username);
 
+    Optional<UserIdentity> findById(Long userId);
+
     List<UserIdentity> findByTenant(Long tenantId);
 
     Long createUser(Long tenantId, String username, String passwordHash, String realName,

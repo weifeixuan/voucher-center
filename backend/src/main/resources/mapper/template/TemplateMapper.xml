@@ -111,4 +111,13 @@
     <delete id="deleteRules">
         DELETE FROM vch_template_rule WHERE template_id = #{templateId}
     </delete>
+
+    <select id="countRulesByAccount" resultType="long">
+        SELECT COUNT(*)
+        FROM vch_template_rule r
+        JOIN vch_template t ON t.id = r.template_id
+        WHERE r.tenant_id = #{tenantId}
+          AND r.account_code = #{accountCode}
+          AND (t.acct_book_id IS NULL OR t.acct_book_id = #{bookId})
+    </select>
 </mapper>

@@ -9,10 +9,40 @@
         ORDER BY id
     </select>
 
+    <sql id="roleFilters">
+        <if test="roleCode != null and roleCode != ''">
+            AND role_code LIKE CONCAT('%', #{roleCode}, '%')
+        </if>
+        <if test="roleName != null and roleName != ''">
+            AND role_name LIKE CONCAT('%', #{roleName}, '%')
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.system.infrastructure.entity.SysRoleRow">
+        SELECT id, tenant_id, role_code, role_name, remark, built_in
+        FROM sys_role
+        WHERE tenant_id = #{tenantId}
+        <include refid="roleFilters"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_role
+        WHERE tenant_id = #{tenantId}
+        <include refid="roleFilters"/>
+    </select>
+
     <select id="findById" resultType="com.example.voucher.module.system.infrastructure.entity.SysRoleRow">
         SELECT id, tenant_id, role_code, role_name, remark, built_in
         FROM sys_role
         WHERE tenant_id = #{tenantId} AND id = #{roleId}
+    </select>
+
+    <select id="findByCode" resultType="com.example.voucher.module.system.infrastructure.entity.SysRoleRow">
+        SELECT id, tenant_id, role_code, role_name, remark, built_in
+        FROM sys_role
+        WHERE tenant_id = #{tenantId} AND role_code = #{roleCode}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
@@ -45,4 +75,17 @@
             (#{tenantId}, #{roleId}, #{code}, null)
         </foreach>
     </insert>
+
+    <select id="findUserRolesByUserIds"
+            resultType="com.example.voucher.module.system.infrastructure.entity.UserRoleRow">
+        SELECT ur.user_id, r.id AS role_id, r.role_code, r.role_name
+        FROM sys_user_role ur
+        JOIN sys_role r ON r.id = ur.role_id
+        WHERE ur.tenant_id = #{tenantId}
+          AND ur.user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        ORDER BY ur.user_id, r.id
+    </select>
 </mapper>

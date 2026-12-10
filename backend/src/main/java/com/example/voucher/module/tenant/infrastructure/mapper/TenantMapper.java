@@ -14,7 +14,19 @@ public interface TenantMapper {
 
     TenantRow findByIdForUpdate(@Param("id") Long id);
 
+    TenantRow findById(@Param("id") Long id);
+
     java.util.List<TenantRow> findAll();
+
+    List<TenantRow> findPage(@Param("tenantCode") String tenantCode,
+                             @Param("tenantName") String tenantName,
+                             @Param("status") String status,
+                             @Param("offset") int offset,
+                             @Param("size") int size);
+
+    long countPage(@Param("tenantCode") String tenantCode,
+                   @Param("tenantName") String tenantName,
+                   @Param("status") String status);
 
     void insert(Map<String, Object> row);
 

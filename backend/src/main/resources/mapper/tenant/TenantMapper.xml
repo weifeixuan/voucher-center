@@ -15,10 +15,43 @@
         FOR UPDATE
     </select>
 
+    <select id="findById" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
+        SELECT id, tenant_code, tenant_name, status, create_time
+        FROM tenant
+        WHERE id = #{id}
+    </select>
+
     <select id="findAll" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
         SELECT id, tenant_code, tenant_name, status, create_time
         FROM tenant
         ORDER BY id
+    </select>
+
+    <sql id="tenantFilters">
+        <if test="tenantCode != null and tenantCode != ''">
+            AND tenant_code LIKE CONCAT('%', #{tenantCode}, '%')
+        </if>
+        <if test="tenantName != null and tenantName != ''">
+            AND tenant_name LIKE CONCAT('%', #{tenantName}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.tenant.infrastructure.entity.TenantRow">
+        SELECT id, tenant_code, tenant_name, status, create_time
+        FROM tenant
+        WHERE 1 = 1
+        <include refid="tenantFilters"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM tenant
+        WHERE 1 = 1
+        <include refid="tenantFilters"/>
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

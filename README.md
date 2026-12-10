@@ -7,6 +7,7 @@
 - 《业务凭证中台_业务模型与数据模型设计》
 - 《业务凭证中台_架构与方案设计》
 - 《业务凭证中台_上游推送接口契约》
+- 《业务凭证中台_Phase 5 前端设计》
 - 《业务凭证中台_DDL_V1__init》（已放入 `backend/src/main/resources/db/migration/V1__init.sql`）
 
 ## 目录结构
@@ -15,7 +16,7 @@
 voucher-center
 ├─ backend/            后端：Java 21 + Spring Boot 3.5.16 + MyBatis + Flyway
 ├─ frontend/           前端：React + TypeScript + Vite + Ant Design + TanStack Query
-├─ docs/               设计文档（业务模型与数据模型、架构与方案、上游推送接口契约）
+├─ docs/design/        设计文档与 Phase 5 HTML 原型
 ├─ docker-compose.yml  本地基础设施（MySQL 等），用 Docker 运行
 ├─ .env.example        本地环境变量的模板
 └─ README.md
@@ -27,9 +28,12 @@ voucher-center
 
 | 文档 | 内容 |
 |---|---|
-| `docs/业务凭证中台_业务模型与数据模型设计_v0.1.md` | 业务模型、14 张表的字段定义、已确认的设计决策 |
-| `docs/业务凭证中台_架构与方案设计_v0.1.md` | 技术选型、模块划分与分层规则、核心流程、多租户与安全 |
-| `docs/业务凭证中台_上游推送接口契约_v0.1.md` | 上游推送事件接口的请求/响应格式、结果码、上游规则 |
+| `docs/design/01-业务模型与数据模型设计.md` | 业务模型、14 张表的字段定义、已确认的设计决策 |
+| `docs/design/02-架构与方案设计.md` | 技术选型、模块划分与分层规则、核心流程、多租户与安全 |
+| `docs/design/03-上游推送接口契约.md` | 上游推送事件接口的请求/响应格式、结果码、上游规则 |
+| `docs/design/04-实现路线图.md` | Phase 0–6 的实现顺序和验收标准 |
+| `docs/design/05-前端设计.md` | Phase 5 页面、权限、API 契约、前端架构和验收标准 |
+| `docs/design/prototype/phase5.html` | Phase 5 可点击 HTML 原型 |
 
 表结构的权威版本是 `backend/src/main/resources/db/migration/V1__init.sql`（Flyway 脚本），设计文档里的表定义仅作说明。
 

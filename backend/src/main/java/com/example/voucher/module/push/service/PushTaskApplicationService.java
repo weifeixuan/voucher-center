@@ -1,5 +1,6 @@
 package com.example.voucher.module.push.service;
 
+import com.example.voucher.common.api.PageResult;
 import com.example.voucher.common.context.TenantContext;
 import com.example.voucher.common.exception.BizException;
 import com.example.voucher.common.exception.ErrorCode;
@@ -31,7 +32,8 @@ import java.util.Optional;
 public class PushTaskApplicationService {
 
     private static final Logger log = LoggerFactory.getLogger(PushTaskApplicationService.class);
-    private static final int LIST_LIMIT = 100;
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final String VOUCHER_NOT_FOUND = "VOUCHER_NOT_FOUND";
     private static final String PAYLOAD_ERROR = "PAYLOAD_ERROR";
     private static final String PUSH_EXCEPTION = "PUSH_EXCEPTION";
@@ -83,11 +85,17 @@ public class PushTaskApplicationService {
     }
 
     /** 查询当前租户的推送任务 */
-    public List<PushTaskResponse> listTasks(String status, String bookCode) {
+    public PageResult<PushTaskResponse> listTasks(String status, String bookCode, String voucherNo,
+                                                  Integer page, Integer size) {
+        int pageNo = normalizePage(page);
+        int pageSize = normalizeSize(size);
         String normalizedStatus = normalizeStatus(status);
-        return claimService.listTasks(normalizedStatus, bookCode, LIST_LIMIT).stream()
+        List<PushTaskResponse> items = claimService.listTasks(normalizedStatus, bookCode, voucherNo,
+                        (pageNo - 1) * pageSize, pageSize).stream()
                 .map(this::toResponse)
                 .toList();
+        long total = claimService.countTasks(normalizedStatus, bookCode, voucherNo);
+        return new PageResult<>(items, total, pageNo, pageSize);
     }
 
     /** 人工重试失败任务 */
@@ -165,6 +173,26 @@ public class PushTaskApplicationService {
         } catch (IllegalArgumentException e) {
             throw new BizException(ErrorCode.PARAM_INVALID, "无效的推送任务状态：" + status);
         }
+    }
+
+    private int normalizePage(Integer page) {
+        if (page == null) {
+            return 1;
+        }
+        if (page < 1) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "page 必须大于等于 1");
+        }
+        return page;
+    }
+
+    private int normalizeSize(Integer size) {
+        if (size == null) {
+            return DEFAULT_PAGE_SIZE;
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "size 必须在 1 到 100 之间");
+        }
+        return size;
     }
 
     private String writeJson(Object value) {

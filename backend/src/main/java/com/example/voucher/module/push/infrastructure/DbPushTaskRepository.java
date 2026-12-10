@@ -63,10 +63,16 @@ public class DbPushTaskRepository implements PushTaskStore {
     }
 
     @Override
-    public List<PushTaskView> findTasks(String status, String bookCode, int limit) {
-        return mapper.findViews(status, bookCode, limit).stream()
+    public List<PushTaskView> findTasks(String status, String bookCode, String voucherNo,
+                                        int offset, int size) {
+        return mapper.findViews(status, bookCode, voucherNo, offset, size).stream()
                 .map(this::toView)
                 .toList();
+    }
+
+    @Override
+    public long countTasks(String status, String bookCode, String voucherNo) {
+        return mapper.countViews(status, bookCode, voucherNo);
     }
 
     @Override

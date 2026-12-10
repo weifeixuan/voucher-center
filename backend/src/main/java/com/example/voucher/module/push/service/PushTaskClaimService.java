@@ -37,8 +37,14 @@ public class PushTaskClaimService {
     }
 
     @Transactional(readOnly = true)
-    public List<PushTaskView> listTasks(String status, String bookCode, int limit) {
-        return store.findTasks(status, bookCode, limit);
+    public List<PushTaskView> listTasks(String status, String bookCode, String voucherNo,
+                                        int offset, int size) {
+        return store.findTasks(status, bookCode, voucherNo, offset, size);
+    }
+
+    @Transactional(readOnly = true)
+    public long countTasks(String status, String bookCode, String voucherNo) {
+        return store.countTasks(status, bookCode, voucherNo);
     }
 
     @Transactional

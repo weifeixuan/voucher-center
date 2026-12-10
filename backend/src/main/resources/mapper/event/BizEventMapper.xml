@@ -42,4 +42,61 @@
             update_time = NOW()
         WHERE id = #{id}
     </update>
+
+    <sql id="eventFilters">
+        <if test="sourceSystem != null and sourceSystem != ''">
+            AND e.source_system = #{sourceSystem}
+        </if>
+        <if test="status != null and status != ''">
+            AND e.status = #{status}
+        </if>
+        <if test="bookCode != null and bookCode != ''">
+            AND b.book_code = #{bookCode}
+        </if>
+        <if test="sourceEventNo != null and sourceEventNo != ''">
+            AND e.source_event_no LIKE CONCAT('%', #{sourceEventNo}, '%')
+        </if>
+        <if test="bizModel != null and bizModel != ''">
+            AND e.biz_model_code = #{bizModel}
+        </if>
+        <if test="eventType != null and eventType != ''">
+            AND e.event_type_code = #{eventType}
+        </if>
+        <if test="dateFrom != null">
+            AND e.biz_date &gt;= #{dateFrom}
+        </if>
+        <if test="dateTo != null">
+            AND e.biz_date &lt;= #{dateTo}
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.event.infrastructure.entity.EventListRow">
+        SELECT e.id, e.source_system, e.source_event_no, e.biz_model_code, e.event_type_code,
+               b.book_code, e.biz_date, e.status, e.matched_template_id, e.error_msg, e.create_time
+        FROM biz_event e
+        JOIN acct_book b ON b.id = e.acct_book_id
+        WHERE 1 = 1
+        <include refid="eventFilters"/>
+        ORDER BY e.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM biz_event e
+        JOIN acct_book b ON b.id = e.acct_book_id
+        WHERE 1 = 1
+        <include refid="eventFilters"/>
+    </select>
+
+    <select id="findDetailById"
+            resultType="com.example.voucher.module.event.infrastructure.entity.EventDetailRow">
+        SELECT e.id, e.source_system, e.source_event_no, e.biz_model_code, e.event_type_code,
+               b.book_code, e.biz_date, e.status, e.matched_template_id, e.error_msg,
+               e.doc_type, e.doc_no, e.amounts_json, e.dims_json, e.raw_payload,
+               e.create_time, e.update_time
+        FROM biz_event e
+        JOIN acct_book b ON b.id = e.acct_book_id
+        WHERE e.id = #{id}
+    </select>
 </mapper>

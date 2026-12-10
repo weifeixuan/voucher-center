@@ -9,7 +9,6 @@ public class AcctAccountRow {
     private String accountCode;
     private String accountName;
     private String parentCode;
-    private String balanceDirection;
     private String assistRequired;
 
     public Long getId() { return id; }
@@ -36,8 +35,6 @@ public class AcctAccountRow {
 
     public String getParentCode() { return parentCode; }
     public void setParentCode(String parentCode) { this.parentCode = parentCode; }
-    public String getBalanceDirection() { return balanceDirection; }
-    public void setBalanceDirection(String balanceDirection) { this.balanceDirection = balanceDirection; }
     public String getAssistRequired() { return assistRequired; }
     public void setAssistRequired(String assistRequired) { this.assistRequired = assistRequired; }
 }

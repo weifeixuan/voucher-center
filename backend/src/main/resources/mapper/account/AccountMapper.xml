@@ -8,18 +8,55 @@
         WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND account_code = #{accountCode}
     </select>
 
+    <select id="findAccountById" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
+        SELECT id, account_code, account_name, parent_code, assist_required
+        FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{accountId}
+    </select>
+
     <select id="findRoute" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
-        SELECT account_code
+        SELECT id, route_dim_code, dim_value_code, account_code
         FROM acct_account_route
         WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
           AND route_dim_code = #{dimCode} AND dim_value_code = #{dimValue}
     </select>
 
+    <select id="findRouteById" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
+        SELECT id, route_dim_code, dim_value_code, account_code
+        FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{routeId}
+    </select>
+
     <select id="findAccounts" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
-        SELECT id, account_code, account_name, parent_code, balance_direction, assist_required
+        SELECT id, account_code, account_name, parent_code, assist_required
         FROM acct_account
         WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
         ORDER BY account_code
+    </select>
+
+    <sql id="accountFilters">
+        <if test="accountCode != null and accountCode != ''">
+            AND account_code LIKE CONCAT('%', #{accountCode}, '%')
+        </if>
+        <if test="accountName != null and accountName != ''">
+            AND account_name LIKE CONCAT('%', #{accountName}, '%')
+        </if>
+    </sql>
+
+    <select id="findAccountsPage" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRow">
+        SELECT id, account_code, account_name, parent_code, assist_required
+        FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        <include refid="accountFilters"/>
+        ORDER BY account_code
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAccounts" resultType="long">
+        SELECT COUNT(*)
+        FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        <include refid="accountFilters"/>
     </select>
 
     <select id="findRoutes" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
@@ -29,35 +66,69 @@
         ORDER BY id
     </select>
 
+    <sql id="routeFilters">
+        <if test="routeDimCode != null and routeDimCode != ''">
+            AND route_dim_code = #{routeDimCode}
+        </if>
+        <if test="dimValueCode != null and dimValueCode != ''">
+            AND dim_value_code LIKE CONCAT('%', #{dimValueCode}, '%')
+        </if>
+        <if test="accountCode != null and accountCode != ''">
+            AND account_code = #{accountCode}
+        </if>
+    </sql>
+
+    <select id="findRoutesPage" resultType="com.example.voucher.module.account.infrastructure.entity.AcctAccountRouteRow">
+        SELECT id, route_dim_code, dim_value_code, account_code
+        FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        <include refid="routeFilters"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countRoutes" resultType="long">
+        SELECT COUNT(*)
+        FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+        <include refid="routeFilters"/>
+    </select>
+
+    <select id="countRouteReferences" resultType="long">
+        SELECT COUNT(*) FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId}
+          AND account_code = #{accountCode}
+    </select>
+
     <insert id="insertAccount" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO acct_account
             (tenant_id, acct_book_id, account_code, account_name, parent_code,
-             balance_direction, assist_required, create_by)
+             assist_required, create_by)
         VALUES
             (#{tenantId}, #{acctBookId}, #{accountCode}, #{accountName}, #{parentCode},
-             #{balanceDirection}, #{assistRequired}, #{createBy})
+             #{assistRequired}, #{createBy})
     </insert>
 
     <insert id="insertAccounts">
         INSERT INTO acct_account
             (tenant_id, acct_book_id, account_code, account_name, parent_code,
-             balance_direction, assist_required, create_by)
+             assist_required, create_by)
         VALUES
         <foreach collection="accounts" item="a" separator=",">
             (#{tenantId}, #{bookId}, #{a.accountCode}, #{a.accountName}, #{a.parentCode},
-             #{a.balanceDirection}, #{a.assistRequired}, #{a.createBy})
+             #{a.assistRequired}, #{a.createBy})
         </foreach>
     </insert>
 
     <update id="updateAccount">
         UPDATE acct_account SET account_name = #{accountName}, parent_code = #{parentCode},
-                                balance_direction = #{balanceDirection},
                                 assist_required = #{assistRequired}, update_time = NOW()
-        WHERE id = #{accountId}
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{accountId}
     </update>
 
     <delete id="deleteAccount">
-        DELETE FROM acct_account WHERE id = #{accountId}
+        DELETE FROM acct_account
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{accountId}
     </delete>
 
     <insert id="insertRoute" useGeneratedKeys="true" keyProperty="id">
@@ -68,11 +139,14 @@
     </insert>
 
     <update id="updateRoute">
-        UPDATE acct_account_route SET account_code = #{accountCode}, update_time = NOW()
-        WHERE id = #{routeId}
+        UPDATE acct_account_route
+        SET route_dim_code = #{routeDimCode}, dim_value_code = #{dimValueCode},
+            account_code = #{accountCode}, update_time = NOW()
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{routeId}
     </update>
 
     <delete id="deleteRoute">
-        DELETE FROM acct_account_route WHERE id = #{routeId}
+        DELETE FROM acct_account_route
+        WHERE tenant_id = #{tenantId} AND acct_book_id = #{bookId} AND id = #{routeId}
     </delete>
 </mapper>
