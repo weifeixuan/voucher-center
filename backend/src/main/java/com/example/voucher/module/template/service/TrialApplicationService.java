@@ -15,6 +15,8 @@ import com.example.voucher.module.template.domain.TemplateDefinition;
 import com.example.voucher.module.template.domain.TemplateMatchInput;
 import com.example.voucher.module.template.infrastructure.entity.VchTemplateRow;
 import com.example.voucher.module.template.infrastructure.mapper.TemplateMapper;
+import com.example.voucher.module.template.service.dto.TrialEntryResponse;
+import com.example.voucher.module.template.service.dto.TrialResponse;
 import com.example.voucher.module.tenant.infrastructure.mapper.BookMapper;
 import com.example.voucher.module.voucher.domain.BalanceChecker;
 import com.example.voucher.module.voucher.domain.BalanceLine;
@@ -32,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -58,9 +59,9 @@ public class TrialApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> trial(Long templateId, Long bookId, LocalDate bizDate,
-                                     Map<String, BigDecimal> amounts,
-                                     Map<String, DimensionValue> dimensions) {
+    public TrialResponse trial(Long templateId, Long bookId, LocalDate bizDate,
+                               Map<String, BigDecimal> amounts,
+                               Map<String, DimensionValue> dimensions) {
         Long tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new BizException(ErrorCode.TENANT_CONTEXT_MISSING, "缺少租户上下文");
@@ -77,7 +78,7 @@ public class TrialApplicationService {
                 template.getBizModelCode(), template.getEventTypeCode(), dimensions);
         MatchResult match = new DefaultTemplateMatcher().match(input, candidates);
         if (match.status() != MatchStatus.MATCHED) {
-            throw new BizException(ErrorCode.PARAM_INVALID, "示例数据与模板不匹配");
+            return failure("示例数据与模板匹配条件不匹配");
         }
         TemplateDefinition definition = toDefinition(template);
         CalculationResult calculation = entryCalculator.calculate(
@@ -96,12 +97,12 @@ public class TrialApplicationService {
         if (!balance.balanced()) {
             return failure("借贷不平衡");
         }
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("status", "BALANCED");
-        result.put("totalDebit", calculation.totalDebit());
-        result.put("totalCredit", calculation.totalCredit());
-        result.put("entries", calculation.entries());
-        return result;
+        return new TrialResponse("BALANCED", calculation.totalDebit(),
+                calculation.totalCredit(), calculation.entries().stream()
+                .map(entry -> new TrialEntryResponse(entry.lineNo(), entry.side().name(),
+                        entry.accountCode(), entry.accountName(), entry.amount(),
+                        entry.ruleCode(), entry.summary()))
+                .toList(), null);
     }
 
     private TemplateCandidate toCandidate(Long tenantId, VchTemplateRow row) {
@@ -166,7 +167,7 @@ public class TrialApplicationService {
         };
     }
 
-    private Map<String, Object> failure(String reason) {
-        return Map.of("status", "FAILED", "reason", reason, "entries", List.of());
+    private TrialResponse failure(String reason) {
+        return new TrialResponse("FAILED", null, null, List.of(), reason);
     }
 }

@@ -11,6 +11,12 @@ import type {
   SaveAccountInput,
   SaveBookInput,
   SaveRouteInput,
+  SaveTemplateInput,
+  TemplateDetail,
+  TemplateListItem,
+  TemplateQuery,
+  TrialInput,
+  TrialResult,
 } from '@/features/config/types';
 
 export function listBooks(query: BookQuery): Promise<PageResult<Book>> {
@@ -89,4 +95,36 @@ export function updateRoute(
 
 export function deleteRoute(bookId: number, routeId: number): Promise<void> {
   return request<void>(`/books/${bookId}/routes/${routeId}`, { method: 'DELETE' });
+}
+
+export function listTemplates(query: TemplateQuery): Promise<PageResult<TemplateListItem>> {
+  return request<PageResult<TemplateListItem>>('/templates', { query: { ...query } });
+}
+
+export function getTemplate(id: number): Promise<TemplateDetail> {
+  return request<TemplateDetail>(`/templates/${id}`);
+}
+
+export function createTemplate(input: SaveTemplateInput): Promise<{ templateId: number }> {
+  return request<{ templateId: number }>('/templates', { method: 'POST', body: input });
+}
+
+export function updateTemplate(id: number, input: SaveTemplateInput): Promise<void> {
+  return request<void>(`/templates/${id}`, { method: 'PUT', body: input });
+}
+
+export function publishTemplate(id: number): Promise<void> {
+  return request<void>(`/templates/${id}/publish`, { method: 'POST' });
+}
+
+export function disableTemplate(id: number): Promise<void> {
+  return request<void>(`/templates/${id}/disable`, { method: 'POST' });
+}
+
+export function newTemplateVersion(id: number): Promise<{ templateId: number }> {
+  return request<{ templateId: number }>(`/templates/${id}/new-version`, { method: 'POST' });
+}
+
+export function trialTemplate(id: number, input: TrialInput): Promise<TrialResult> {
+  return request<TrialResult>(`/templates/${id}/trial`, { method: 'POST', body: input });
 }

@@ -42,6 +42,44 @@
         ORDER BY template_code, version
     </select>
 
+    <sql id="templateFilters">
+        <if test="templateCode != null and templateCode != ''">
+            AND template_code LIKE CONCAT('%', #{templateCode}, '%')
+        </if>
+        <if test="templateName != null and templateName != ''">
+            AND template_name LIKE CONCAT('%', #{templateName}, '%')
+        </if>
+        <if test="bizModelCode != null and bizModelCode != ''">
+            AND biz_model_code = #{bizModelCode}
+        </if>
+        <if test="eventTypeCode != null and eventTypeCode != ''">
+            AND event_type_code = #{eventTypeCode}
+        </if>
+        <if test="acctBookId != null">
+            AND acct_book_id = #{acctBookId}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
+        SELECT id, tenant_id, template_code, template_name, version, biz_model_code,
+               event_type_code, acct_book_id, voucher_word, match_conditions, priority,
+               summary_template, status
+        FROM vch_template
+        WHERE tenant_id = #{tenantId}
+        <include refid="templateFilters"/>
+        ORDER BY template_code, version DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM vch_template
+        WHERE tenant_id = #{tenantId}
+        <include refid="templateFilters"/>
+    </select>
+
     <select id="findById" resultType="com.example.voucher.module.template.infrastructure.entity.VchTemplateRow">
         SELECT id, tenant_id, template_code, template_name, version, biz_model_code,
                event_type_code, acct_book_id, voucher_word, match_conditions, priority,

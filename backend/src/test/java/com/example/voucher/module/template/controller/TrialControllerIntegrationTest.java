@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -21,9 +22,15 @@ class TrialControllerIntegrationTest extends MysqlContainerSupport {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
-    void publishedTemplateTrialBalances() throws Exception {
+    void publishedTemplateTrialBalancesWithoutPersistence() throws Exception {
         String token = bearer("tenant-admin", "admin123");
+        long eventsBefore = count("biz_event");
+        long vouchersBefore = count("vch");
+        long pushTasksBefore = count("push_task");
 
         mockMvc.perform(post("/api/v1/templates/1/trial")
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
@@ -37,6 +44,31 @@ class TrialControllerIntegrationTest extends MysqlContainerSupport {
                 .andExpect(jsonPath("$.data.status").value("BALANCED"))
                 .andExpect(jsonPath("$.data.totalDebit").value(100.00))
                 .andExpect(jsonPath("$.data.totalCredit").value(100.00));
+
+        org.assertj.core.api.Assertions.assertThat(count("biz_event")).isEqualTo(eventsBefore);
+        org.assertj.core.api.Assertions.assertThat(count("vch")).isEqualTo(vouchersBefore);
+        org.assertj.core.api.Assertions.assertThat(count("push_task")).isEqualTo(pushTasksBefore);
+    }
+
+    @Test
+    void trialReturnsFailureReasonWhenAmountItemMissing() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        mockMvc.perform(post("/api/v1/templates/1/trial")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"bookId":1,"bizDate":"2026-12-08","amounts":{"OTHER":1},
+                                 "dimensions":[{"code":"PRODUCT","valueCode":"P01",
+                                                "valueName":"消费贷"}]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.reason").value("缺少模板需要的金额项"))
+                .andExpect(jsonPath("$.data.entries.length()").value(0));
+    }
+
+    private long count(String table) {
+        Long count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + table, Long.class);
+        return count == null ? 0 : count;
     }
 
     private String bearer(String username, String password) throws Exception {

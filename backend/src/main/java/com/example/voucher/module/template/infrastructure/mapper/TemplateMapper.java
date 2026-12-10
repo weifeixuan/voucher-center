@@ -22,6 +22,24 @@ public interface TemplateMapper {
 
     List<VchTemplateRow> findByTenant(@Param("tenantId") Long tenantId);
 
+    List<VchTemplateRow> findPage(@Param("tenantId") Long tenantId,
+                                  @Param("templateCode") String templateCode,
+                                  @Param("templateName") String templateName,
+                                  @Param("bizModelCode") String bizModelCode,
+                                  @Param("eventTypeCode") String eventTypeCode,
+                                  @Param("acctBookId") Long acctBookId,
+                                  @Param("status") String status,
+                                  @Param("offset") int offset,
+                                  @Param("size") int size);
+
+    long countPage(@Param("tenantId") Long tenantId,
+                   @Param("templateCode") String templateCode,
+                   @Param("templateName") String templateName,
+                   @Param("bizModelCode") String bizModelCode,
+                   @Param("eventTypeCode") String eventTypeCode,
+                   @Param("acctBookId") Long acctBookId,
+                   @Param("status") String status);
+
     VchTemplateRow findById(@Param("templateId") Long templateId);
 
     void insertTemplate(Map<String, Object> row);

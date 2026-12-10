@@ -3,6 +3,7 @@ package com.example.voucher.module.template.controller;
 import com.example.voucher.common.api.ApiResponse;
 import com.example.voucher.module.template.domain.DimensionValue;
 import com.example.voucher.module.template.service.TrialApplicationService;
+import com.example.voucher.module.template.service.dto.TrialResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -31,8 +32,8 @@ public class TrialController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('SCOPE_template:manage')")
-    public ApiResponse<Map<String, Object>> trial(@PathVariable Long id,
-                                                  @Valid @RequestBody TrialRequest request) {
+    public ApiResponse<TrialResponse> trial(@PathVariable Long id,
+                                            @Valid @RequestBody TrialRequest request) {
         Map<String, DimensionValue> dimensions = request.dimensions().stream()
                 .collect(java.util.stream.Collectors.toMap(TrialRequest.DimensionRequest::code,
                         dimension -> new DimensionValue(dimension.valueCode(),

@@ -9,13 +9,13 @@ import EventDetailPage from '@/features/event/pages/EventDetailPage';
 import VoucherListPage from '@/features/voucher/pages/VoucherListPage';
 import VoucherDetailPage from '@/features/voucher/pages/VoucherDetailPage';
 import PushTaskListPage from '@/features/push/pages/PushTaskListPage';
-import ConfigPlaceholderPage from '@/features/config/pages/ConfigPlaceholderPage';
 import TenantsPage from '@/features/system/pages/TenantsPage';
 import UsersPage from '@/features/system/pages/UsersPage';
 import RolesPage from '@/features/system/pages/RolesPage';
 import BooksPage from '@/features/config/pages/BooksPage';
 import AccountsPage from '@/features/config/pages/AccountsPage';
 import RoutesPage from '@/features/config/pages/RoutesPage';
+import TemplatesPage from '@/features/config/pages/TemplatesPage';
 import { useAuth } from '@/shared/auth/auth';
 
 function HomeRedirect() {
@@ -96,7 +96,7 @@ export function AppRoutes() {
           path="templates"
           element={
             <RequirePermission permission="template:view">
-              <ConfigPlaceholderPage title="模板管理" />
+              <TemplatesPage />
             </RequirePermission>
           }
         />

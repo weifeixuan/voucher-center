@@ -33,7 +33,8 @@ class TemplateControllerIntegrationTest extends MysqlContainerSupport {
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"templateCode":"%s","templateName":"试用模板",
-                                 "bizModelCode":"LOAN","eventTypeCode":"TRIAL","voucherWord":"记",
+                                 "bizModelCode":"LOAN","eventTypeCode":"COMMENCED","voucherWord":"记",
+                                 "acctBookId":1,
                                  "priority":5,"summaryTemplate":"试用",
                                  "matchConditions":[{"code":"PRODUCT","values":["P01"]}],
                                  "rules":[
@@ -61,7 +62,7 @@ class TemplateControllerIntegrationTest extends MysqlContainerSupport {
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"templateCode":"%s","templateName":"改名",
-                                 "bizModelCode":"LOAN","eventTypeCode":"TRIAL","voucherWord":"记",
+                                 "bizModelCode":"LOAN","eventTypeCode":"COMMENCED","voucherWord":"记",
                                  "priority":1,"rules":[
                                    {"ruleCode":"R1","lineNo":1,"side":"DEBIT",
                                     "subjectSourceType":"FIXED","accountCode":"1001",
@@ -93,6 +94,77 @@ class TemplateControllerIntegrationTest extends MysqlContainerSupport {
 
         assertThat(templateId).as("created template").isPositive();
         assertThat(newTemplateId).as("new version template").isPositive();
+    }
+
+    @Test
+    void templateListSupportsPaginationFiltersAndValidation() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+
+        mockMvc.perform(get("/api/v1/templates").header("Authorization", token)
+                        .param("status", "PUBLISHED")
+                        .param("page", "1")
+                        .param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.size").value(5))
+                .andExpect(jsonPath("$.data.items[0].bizModelDesc").isNotEmpty())
+                .andExpect(jsonPath("$.data.items[0].eventTypeDesc").isNotEmpty());
+
+        mockMvc.perform(get("/api/v1/templates").header("Authorization", token)
+                        .param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+
+        mockMvc.perform(post("/api/v1/templates")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"templateCode":"TemplateControllerTest-INVALID",
+                                 "templateName":"非法模板","bizModelCode":"LOAN",
+                                 "eventTypeCode":"COMMENCED","voucherWord":"记","acctBookId":1,
+                                 "rules":[{"ruleCode":"R1","lineNo":1,"side":"DEBIT",
+                                   "subjectSourceType":"FIXED","accountCode":"1001",
+                                   "amountSourceType":"ITEM","skipIfZero":true}]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+    }
+
+    @Test
+    void onlyOnePublishedVersionPerTemplateCode() throws Exception {
+        String token = bearer("tenant-admin", "admin123");
+        String code = "TemplateControllerTest-SINGLE";
+        long first = createDraft(token, code);
+        mockMvc.perform(post("/api/v1/templates/{id}/publish", first)
+                        .header("Authorization", token))
+                .andExpect(status().isOk());
+
+        long second = createDraft(token, code);
+        mockMvc.perform(post("/api/v1/templates/{id}/publish", second)
+                        .header("Authorization", token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    private long createDraft(String token, String code) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/templates")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"templateCode":"%s","templateName":"单发布模板",
+                                 "bizModelCode":"LOAN","eventTypeCode":"COMMENCED",
+                                 "voucherWord":"记","acctBookId":1,
+                                 "rules":[
+                                   {"ruleCode":"R1","lineNo":1,"side":"DEBIT",
+                                    "subjectSourceType":"FIXED","accountCode":"1001",
+                                    "amountSourceType":"ITEM","amountItemCode":"PRINCIPAL"},
+                                   {"ruleCode":"R2","lineNo":2,"side":"CREDIT",
+                                    "subjectSourceType":"FIXED","accountCode":"2001",
+                                    "amountSourceType":"ITEM","amountItemCode":"PRINCIPAL"}
+                                 ]}
+                                """.formatted(code)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return JsonPath.<Number>read(result.getResponse().getContentAsString(),
+                "$.data.templateId").longValue();
     }
 
     private String bearer(String username, String password) throws Exception {
