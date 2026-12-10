@@ -2,7 +2,7 @@
 
 > 用途：统一设计文档、代码、测试和接口里的业务词汇。新增概念先在这里补一条，再写代码。
 > 约定：文档和注释用中文术语，类名/字段/测试名用对应的英文或代码名；不要为同一个概念发明同义词。
-> 依据：《业务凭证中台_业务模型与数据模型设计》《业务凭证中台_架构与方案设计》《业务凭证中台_上游推送接口契约》。
+> 依据：`docs/design/01-业务模型与数据模型设计.md`、`02-架构与方案设计.md`、`03-上游推送接口契约.md`。
 
 ## 业务概念
 
@@ -34,7 +34,7 @@
 | 上游 | `Upstream` | 推送业务事件的业务系统，如 `loan-core`、`lease-core`。 |
 | 下游 | `Downstream` | 接收凭证的财务系统：金蝶 K3、用友 NC。 |
 | 平台管理员 | `Platform admin` | 不属于任何租户，负责开通/停用租户、创建租户的第一个管理员。 |
-| 权限点 | `Permission code` | 由代码定义的页面/操作权限，如 `template:publish`、`event:rerun`。 |
+| 权限点 | `Permission code` | 由代码定义的页面/操作权限，如 `template:publish`、`push:retry`；完整清单见 `docs/design/07-管理端接口契约.md`。 |
 | 查看权限 | `View permission` | 允许查看页面和查询数据，如 `event:view`、`voucher:view`；不包含写操作。 |
 | 管理权限 | `Manage permission` | 允许新增、修改、发布、重试等写操作，如 `book:manage`、`template:manage`。 |
 
