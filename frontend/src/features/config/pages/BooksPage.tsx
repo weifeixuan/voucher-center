@@ -128,15 +128,17 @@ export default function BooksPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的账套" /> }}
           columns={[
-            { title: '账套编码', dataIndex: 'bookCode' },
-            { title: '账套名称', dataIndex: 'bookName' },
-            { title: '目标平台', dataIndex: 'targetSystemDesc' },
-            { title: '状态', render: (_, row) => <StatusTag status={row.status} /> },
+            { title: '账套编码', dataIndex: 'bookCode', width: 160 },
+            { title: '账套名称', dataIndex: 'bookName', width: 220, ellipsis: true },
+            { title: '目标平台', dataIndex: 'targetSystemDesc', width: 120 },
+            { title: '状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
             {
               title: '操作',
               width: 90,
+              fixed: 'right',
               render: (_, row) => (
                 <Button
                   size="small"

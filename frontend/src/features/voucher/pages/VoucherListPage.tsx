@@ -21,26 +21,28 @@ interface FilterValues {
 }
 
 const columns: TableColumnsType<VoucherListItem> = [
-  { title: '凭证号', dataIndex: 'voucherNo' },
-  { title: '账套', dataIndex: 'bookCode' },
-  { title: '凭证字', dataIndex: 'voucherWord' },
-  { title: '记账日期', dataIndex: 'postingDate' },
+  { title: '凭证号', dataIndex: 'voucherNo', width: 180 },
+  { title: '账套', dataIndex: 'bookCode', width: 130 },
+  { title: '凭证字', dataIndex: 'voucherWord', width: 80 },
+  { title: '记账日期', dataIndex: 'postingDate', width: 120 },
   {
     title: '借方合计',
     dataIndex: 'totalDebit',
+    width: 130,
     align: 'right',
     render: (value: number) => formatAmount(value),
   },
   {
     title: '贷方合计',
     dataIndex: 'totalCredit',
+    width: 130,
     align: 'right',
     render: (value: number) => formatAmount(value),
   },
-  { title: '分录数', dataIndex: 'entryCount' },
-  { title: '凭证状态', render: (_, row) => <StatusTag status={row.status} /> },
-  { title: '推送状态', render: (_, row) => <StatusTag status={row.pushStatus} /> },
-  { title: '摘要', dataIndex: 'summary', ellipsis: true },
+  { title: '分录数', dataIndex: 'entryCount', width: 90 },
+  { title: '凭证状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
+  { title: '推送状态', width: 110, render: (_, row) => <StatusTag status={row.pushStatus} /> },
+  { title: '摘要', dataIndex: 'summary', width: 220, ellipsis: true },
 ];
 
 export default function VoucherListPage() {
@@ -67,6 +69,7 @@ export default function VoucherListPage() {
         {
           title: '操作',
           width: 110,
+          fixed: 'right',
           render: (_, row) => (
             <Button
               size="small"
@@ -126,6 +129,7 @@ export default function VoucherListPage() {
           loading={isLoading}
           columns={columnsWithActions}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的凭证" /> }}
           onRow={(row) => ({ onClick: () => navigate(`/vouchers/${row.id}`) })}
           pagination={{

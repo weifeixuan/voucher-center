@@ -111,15 +111,17 @@ export default function TenantsPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的租户" /> }}
           columns={[
-            { title: '租户编码', dataIndex: 'tenantCode' },
-            { title: '租户名称', dataIndex: 'tenantName' },
-            { title: '状态', render: (_, row) => <StatusTag status={row.status} /> },
-            { title: '创建时间', dataIndex: 'createTime' },
+            { title: '租户编码', dataIndex: 'tenantCode', width: 160 },
+            { title: '租户名称', dataIndex: 'tenantName', width: 220, ellipsis: true },
+            { title: '状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
+            { title: '创建时间', dataIndex: 'createTime', width: 180 },
             {
               title: '操作',
               width: 130,
+              fixed: 'right',
               render: (_, row) => (
                 <Popconfirm
                   title={row.status === 'ENABLED' ? '确认停用租户？' : '确认启用租户？'}

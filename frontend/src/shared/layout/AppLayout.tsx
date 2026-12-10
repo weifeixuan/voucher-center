@@ -89,7 +89,16 @@ export default function AppLayout() {
             </Button>
           </Space>
         </Header>
-        <Content style={{ margin: 24, padding: 24, background: '#fff', minHeight: 360 }}>
+        <Content
+          style={{
+            width: 'calc(100% - 48px)',
+            maxWidth: 1600,
+            margin: '24px auto',
+            padding: 24,
+            background: '#fff',
+            minHeight: 360,
+          }}
+        >
           <Outlet />
         </Content>
       </Layout>

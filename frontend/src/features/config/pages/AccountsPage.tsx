@@ -185,19 +185,28 @@ export default function AccountsPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的科目" /> }}
           columns={[
-            { title: '科目编码', dataIndex: 'accountCode' },
-            { title: '科目名称', dataIndex: 'accountName' },
-            { title: '上级科目', dataIndex: 'parentCode', render: (value) => value ?? '-' },
+            { title: '科目编码', dataIndex: 'accountCode', width: 160 },
+            { title: '科目名称', dataIndex: 'accountName', width: 220, ellipsis: true },
+            {
+              title: '上级科目',
+              dataIndex: 'parentCode',
+              width: 160,
+              render: (value) => value ?? '-',
+            },
             {
               title: '辅助核算',
               dataIndex: 'assistRequired',
+              width: 200,
+              ellipsis: true,
               render: (value) => value ?? '-',
             },
             {
               title: '操作',
               width: 160,
+              fixed: 'right',
               render: (_, row) => (
                 <Space>
                   <Button

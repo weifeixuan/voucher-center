@@ -11,7 +11,7 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PageHeader from '@/shared/components/PageHeader';
 import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
@@ -30,6 +30,7 @@ interface FilterValues {
 
 export default function PushTaskListPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [filters, setFilters] = useState<FilterValues>(() => ({
     voucherNo: searchParams.get('voucherNo') ?? undefined,
   }));
@@ -61,30 +62,51 @@ export default function PushTaskListPage() {
   };
 
   const columns: TableColumnsType<PushTask> = [
-    { title: '凭证号', dataIndex: 'voucherNo' },
-    { title: '账套', dataIndex: 'bookCode' },
-    { title: '状态', render: (_, row) => <StatusTag status={row.status} /> },
-    { title: '尝试次数', dataIndex: 'attemptCount' },
+    { title: '凭证号', dataIndex: 'voucherNo', width: 180 },
+    { title: '账套', dataIndex: 'bookCode', width: 130 },
+    { title: '状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
+    { title: '尝试次数', dataIndex: 'attemptCount', width: 90 },
     {
       title: '下次重试',
       dataIndex: 'nextRetryTime',
+      width: 160,
       render: (value) => formatDateTime(value),
     },
-    { title: '外部凭证号', dataIndex: 'extVoucherNo', render: (value) => value ?? '-' },
-    { title: '失败原因', dataIndex: 'errorMsg', ellipsis: true, render: (value) => value ?? '-' },
+    {
+      title: '外部凭证号',
+      dataIndex: 'extVoucherNo',
+      width: 180,
+      render: (value) => value ?? '-',
+    },
+    {
+      title: '失败原因',
+      dataIndex: 'errorMsg',
+      width: 220,
+      ellipsis: true,
+      render: (value) => value ?? '-',
+    },
     {
       title: '最近尝试时间',
       dataIndex: 'lastAttemptTime',
+      width: 160,
       render: (value) => formatDateTime(value),
     },
-    { title: '推送成功时间', dataIndex: 'pushTime', render: (value) => formatDateTime(value) },
+    {
+      title: '推送成功时间',
+      dataIndex: 'pushTime',
+      width: 160,
+      render: (value) => formatDateTime(value),
+    },
     {
       title: '操作',
       width: 160,
+      fixed: 'right',
       render: (_, row) => (
         <Space>
           {hasPermission('voucher:view') && (
-            <Button size="small" onClick={() => navigate(`/vouchers/${row.voucherId}`)}>
+            <Button size="small" onClick={() => navigate(`/vouchers/${row.voucherId}`, {
+              state: { from: `/push-tasks${location.search}` },
+            })}>
               凭证
             </Button>
           )}
@@ -147,6 +169,7 @@ export default function PushTaskListPage() {
           loading={isLoading}
           columns={columns}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的推送任务" /> }}
           pagination={{
             current: pagination.page,

@@ -181,14 +181,16 @@ export default function RoutesPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的科目路由" /> }}
           columns={[
-            { title: '路由维度', dataIndex: 'routeDimCode' },
-            { title: '维度值编码', dataIndex: 'dimValueCode' },
-            { title: '科目编码', dataIndex: 'accountCode' },
+            { title: '路由维度', dataIndex: 'routeDimCode', width: 140 },
+            { title: '维度值编码', dataIndex: 'dimValueCode', width: 180 },
+            { title: '科目编码', dataIndex: 'accountCode', width: 160 },
             {
               title: '操作',
               width: 160,
+              fixed: 'right',
               render: (_, row) => (
                 <Space>
                   <Button

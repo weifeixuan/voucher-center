@@ -23,21 +23,23 @@ interface FilterValues {
 }
 
 const columns: TableColumnsType<EventListItem> = [
-  { title: '来源事件号', dataIndex: 'sourceEventNo', ellipsis: true },
-  { title: '来源系统', dataIndex: 'sourceSystem' },
+  { title: '来源事件号', dataIndex: 'sourceEventNo', width: 200, ellipsis: true },
+  { title: '来源系统', dataIndex: 'sourceSystem', width: 140 },
   {
     title: '业务模型',
+    width: 160,
     render: (_, row) => `${row.bizModelDesc}（${row.bizModel}）`,
   },
   {
     title: '事件类型',
+    width: 180,
     render: (_, row) => `${row.eventTypeDesc}（${row.eventType}）`,
   },
-  { title: '账套', dataIndex: 'bookCode' },
-  { title: '业务日期', dataIndex: 'bizDate' },
-  { title: '状态', render: (_, row) => <StatusTag status={row.status} /> },
-  { title: '凭证号', dataIndex: 'voucherNo', render: (value) => value || '-' },
-  { title: '创建时间', dataIndex: 'createTime', render: (value) => formatDateTime(value) },
+  { title: '账套', dataIndex: 'bookCode', width: 130 },
+  { title: '业务日期', dataIndex: 'bizDate', width: 120 },
+  { title: '状态', width: 110, render: (_, row) => <StatusTag status={row.status} /> },
+  { title: '凭证号', dataIndex: 'voucherNo', width: 180, render: (value) => value || '-' },
+  { title: '创建时间', dataIndex: 'createTime', width: 160, render: (value) => formatDateTime(value) },
 ];
 
 export default function EventListPage() {
@@ -130,6 +132,7 @@ export default function EventListPage() {
           loading={isLoading}
           columns={columns}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的事件" /> }}
           onRow={(row) => ({ onClick: () => navigate(`/events/${row.id}`) })}
           pagination={{

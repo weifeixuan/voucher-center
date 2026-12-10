@@ -1,6 +1,6 @@
 import { Button, Descriptions, Space, Spin, Table, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getVoucher } from '@/features/voucher/api';
 import PageHeader from '@/shared/components/PageHeader';
 import ErrorState from '@/shared/components/ErrorState';
@@ -12,6 +12,8 @@ export default function VoucherDetailPage() {
   const { id } = useParams();
   const voucherId = Number(id);
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { from?: string } | null)?.from ?? '/vouchers';
   const { hasPermission } = usePermission();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['voucher', voucherId],
@@ -35,7 +37,9 @@ export default function VoucherDetailPage() {
                 查看推送任务
               </Button>
             )}
-            <Button onClick={() => navigate('/vouchers')}>返回列表</Button>
+            <Button onClick={() => navigate(returnTo)}>
+              {returnTo.startsWith('/push-tasks') ? '返回推送监控' : '返回列表'}
+            </Button>
           </Space>
         }
       />
@@ -83,6 +87,7 @@ export default function VoucherDetailPage() {
               size="small"
               rowKey="lineNo"
               pagination={false}
+              scroll={{ x: 'max-content' }}
               dataSource={data.entries}
               columns={[
                 { title: '行号', dataIndex: 'lineNo', width: 70 },

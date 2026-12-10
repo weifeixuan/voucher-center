@@ -167,25 +167,28 @@ export default function UsersPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          tableLayout="fixed"
           locale={{ emptyText: <EmptyState description="没有符合条件的用户" /> }}
           columns={[
-            { title: '用户名', dataIndex: 'username' },
-            { title: '姓名', dataIndex: 'realName' },
+            { title: '用户名', dataIndex: 'username', width: 140 },
+            { title: '姓名', dataIndex: 'realName', width: 120 },
             {
               title: '角色',
+              width: 220,
               render: (_, row) =>
                 row.roles.length === 0
                   ? '-'
                   : row.roles.map((role) => <Tag key={role.id}>{role.roleName}</Tag>),
             },
-            { title: '状态', render: (_, row) => <StatusTag status={row.status} /> },
+            { title: '状态', width: 90, render: (_, row) => <StatusTag status={row.status} /> },
             {
               title: '需改密',
+              width: 90,
               render: (_, row) => (row.mustChangePassword ? '是' : '否'),
             },
             {
               title: '操作',
-              width: 280,
+              width: 240,
               render: (_, row) => (
                 <Space>
                   <Button

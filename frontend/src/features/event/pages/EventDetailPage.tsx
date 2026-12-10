@@ -76,6 +76,7 @@ export default function EventDetailPage() {
               size="small"
               rowKey="item"
               pagination={false}
+              scroll={{ x: 'max-content' }}
               dataSource={data.amounts}
               columns={[
                 { title: '金额项', dataIndex: 'item' },
@@ -94,6 +95,7 @@ export default function EventDetailPage() {
               size="small"
               rowKey={(row) => `${row.code}:${row.valueCode}`}
               pagination={false}
+              scroll={{ x: 'max-content' }}
               dataSource={data.dimensions}
               columns={[
                 { title: '维度', dataIndex: 'code' },

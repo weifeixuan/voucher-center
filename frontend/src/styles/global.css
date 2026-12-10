@@ -12,3 +12,7 @@ body {
     'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+.ant-table-thead > tr > th {
+  white-space: nowrap;
+}

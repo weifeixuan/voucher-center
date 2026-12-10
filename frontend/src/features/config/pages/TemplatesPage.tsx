@@ -332,17 +332,27 @@ export default function TemplatesPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的模板" /> }}
           columns={[
-            { title: '模板编码', dataIndex: 'templateCode' },
-            { title: '模板名称', dataIndex: 'templateName' },
-            { title: '业务模型', render: (_, row) => `${row.bizModelDesc}（${row.bizModelCode}）` },
-            { title: '事件类型', render: (_, row) => `${row.eventTypeDesc}（${row.eventTypeCode}）` },
-            { title: '版本', dataIndex: 'version' },
-            { title: '凭证字', dataIndex: 'voucherWord' },
-            { title: '优先级', dataIndex: 'priority' },
+            { title: '模板编码', dataIndex: 'templateCode', width: 180 },
+            { title: '模板名称', dataIndex: 'templateName', width: 220, ellipsis: true },
+            {
+              title: '业务模型',
+              width: 160,
+              render: (_, row) => `${row.bizModelDesc}（${row.bizModelCode}）`,
+            },
+            {
+              title: '事件类型',
+              width: 180,
+              render: (_, row) => `${row.eventTypeDesc}（${row.eventTypeCode}）`,
+            },
+            { title: '版本', dataIndex: 'version', width: 80 },
+            { title: '凭证字', dataIndex: 'voucherWord', width: 90 },
+            { title: '优先级', dataIndex: 'priority', width: 90 },
             {
               title: '状态',
+              width: 130,
               render: (_, row) => (
                 <Space>
                   <StatusTag status={row.status} />
@@ -353,6 +363,7 @@ export default function TemplatesPage() {
             {
               title: '操作',
               width: 300,
+              fixed: 'right',
               render: (_, row) => (
                 <Space wrap>
                   <Button size="small" onClick={() => void openEdit(row)}>
@@ -428,8 +439,8 @@ export default function TemplatesPage() {
             <Form.Item name="eventTypeCode" label="事件类型" rules={[{ required: true }]}>
               <Select style={{ width: 140 }} options={eventTypeOptions} />
             </Form.Item>
-            <Form.Item name="acctBookId" label="适用账套">
-              <Select allowClear style={{ width: 180 }} options={bookOptions} />
+            <Form.Item name="acctBookId" label="适用账套" rules={[{ required: true }]}>
+              <Select style={{ width: 180 }} options={bookOptions} />
             </Form.Item>
             <Form.Item name="voucherWord" label="凭证字" rules={[{ required: true }]}>
               <Input style={{ width: 90 }} />
@@ -455,55 +466,119 @@ export default function TemplatesPage() {
               <Space direction="vertical" style={{ width: '100%' }} size="middle">
                 {fields.map((field) => (
                   <div key={field.key} style={{ border: '1px solid #eee', padding: 12 }}>
-                    <Space wrap align="start">
-                      <Form.Item name={[field.name, 'ruleCode']} label="规则编码"
-                                 rules={[{ required: true }]}>
-                        <Input style={{ width: 100 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'lineNo']} label="行序"
-                                 rules={[{ required: true }]}>
-                        <InputNumber min={1} style={{ width: 80 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'side']} label="方向"
-                                 rules={[{ required: true }]}>
-                        <Select style={{ width: 90 }} options={sideOptions} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'subjectSourceType']} label="科目来源"
-                                 rules={[{ required: true }]}>
-                        <Select style={{ width: 120 }} options={subjectSourceOptions} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'accountCode']} label="固定科目">
-                        <Select allowClear showSearch optionFilterProp="label"
-                                style={{ width: 200 }} options={accountOptions} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'routeDimCode']} label="路由维度">
-                        <Input placeholder="PRODUCT" style={{ width: 130 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'amountSourceType']} label="金额来源"
-                                 rules={[{ required: true }]}>
-                        <Select style={{ width: 120 }} options={amountSourceOptions} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'amountItemCode']} label="金额项">
-                        <Input placeholder="PRINCIPAL" style={{ width: 130 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'ratio']} label="比例">
-                        <InputNumber style={{ width: 90 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'fixedAmount']} label="固定金额">
-                        <InputNumber style={{ width: 110 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'summaryTemplate']} label="摘要">
-                        <Input style={{ width: 160 }} />
-                      </Form.Item>
-                      <Form.Item name={[field.name, 'skipIfZero']} valuePropName="checked"
-                                 label="零金额跳过">
-                        <Checkbox />
-                      </Form.Item>
-                      <Button danger onClick={() => remove(field.name)}>删除</Button>
-                    </Space>
+                    <Form.Item noStyle shouldUpdate>
+                      {() => {
+                        const subjectSource = form.getFieldValue([
+                          'rules', field.name, 'subjectSourceType',
+                        ]);
+                        const amountSource = form.getFieldValue([
+                          'rules', field.name, 'amountSourceType',
+                        ]);
+                        return (
+                          <Space wrap align="start">
+                            <Form.Item name={[field.name, 'ruleCode']} label="规则编码"
+                                       rules={[{ required: true }]}>
+                              <Input style={{ width: 100 }} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'lineNo']} label="行序"
+                                       rules={[{ required: true }]}>
+                              <InputNumber min={1} style={{ width: 80 }} disabled />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'side']} label="方向"
+                                       rules={[{ required: true }]}>
+                              <Select style={{ width: 90 }} options={sideOptions} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'subjectSourceType']} label="科目来源"
+                                       rules={[{ required: true }]}>
+                              <Select
+                                style={{ width: 120 }}
+                                options={subjectSourceOptions}
+                                onChange={(value) => {
+                                  form.setFieldValue(['rules', field.name, 'accountCode'], undefined);
+                                  form.setFieldValue(['rules', field.name, 'routeDimCode'], undefined);
+                                  if (value === 'ROUTE') {
+                                    form.setFieldValue(['rules', field.name, 'accountCode'], undefined);
+                                  }
+                                }}
+                              />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'accountCode']} label="固定科目">
+                              <Select
+                                allowClear
+                                showSearch
+                                optionFilterProp="label"
+                                style={{ width: 200 }}
+                                options={accountOptions}
+                                disabled={subjectSource !== 'FIXED' || bookId === undefined}
+                                placeholder={bookId === undefined ? '请先选择适用账套' : undefined}
+                              />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'routeDimCode']} label="路由维度">
+                              <Input placeholder="PRODUCT" style={{ width: 130 }}
+                                     disabled={subjectSource !== 'ROUTE'} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'amountSourceType']} label="金额来源"
+                                       rules={[{ required: true }]}>
+                              <Select
+                                style={{ width: 120 }}
+                                options={amountSourceOptions}
+                                onChange={() => {
+                                  form.setFieldValue(['rules', field.name, 'amountItemCode'], undefined);
+                                  form.setFieldValue(['rules', field.name, 'ratio'], undefined);
+                                  form.setFieldValue(['rules', field.name, 'fixedAmount'], undefined);
+                                }}
+                              />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'amountItemCode']} label="金额项">
+                              <Input
+                                placeholder="PRINCIPAL"
+                                style={{ width: 130 }}
+                                disabled={!['ITEM', 'RATIO'].includes(amountSource)}
+                              />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'ratio']} label="比例">
+                              <InputNumber style={{ width: 90 }}
+                                           disabled={amountSource !== 'RATIO'} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'fixedAmount']} label="固定金额">
+                              <InputNumber style={{ width: 110 }}
+                                           disabled={amountSource !== 'FIXED'} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'summaryTemplate']} label="摘要">
+                              <Input style={{ width: 160 }} />
+                            </Form.Item>
+                            <Form.Item name={[field.name, 'skipIfZero']} valuePropName="checked"
+                                       label="零金额跳过">
+                              <Checkbox />
+                            </Form.Item>
+                            <Button danger onClick={() => remove(field.name)}>删除</Button>
+                          </Space>
+                        );
+                      }}
+                    </Form.Item>
                   </div>
                 ))}
-                <Button onClick={() => add()} block>新增规则</Button>
+                <Button
+                  onClick={() => {
+                    const currentRules = form.getFieldValue('rules') ?? [];
+                    const nextLineNo = currentRules.reduce(
+                      (max: number, rule: SaveTemplateRuleInput) => Math.max(max, rule.lineNo ?? 0),
+                      0,
+                    ) + 1;
+                    add({
+                      ruleCode: `R${nextLineNo}`,
+                      lineNo: nextLineNo,
+                      side: 'DEBIT',
+                      subjectSourceType: 'FIXED',
+                      amountSourceType: 'ITEM',
+                      amountItemCode: 'PRINCIPAL',
+                      skipIfZero: true,
+                    });
+                  }}
+                  block
+                >
+                  新增规则
+                </Button>
               </Space>
             )}
           </Form.List>
@@ -557,6 +632,7 @@ export default function TemplatesPage() {
               rowKey="lineNo"
               size="small"
               pagination={false}
+              scroll={{ x: 'max-content' }}
               dataSource={trialResult.entries}
               columns={[
                 { title: '行', dataIndex: 'lineNo' },

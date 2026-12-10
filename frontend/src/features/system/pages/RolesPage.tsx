@@ -112,18 +112,21 @@ export default function RolesPage() {
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: <EmptyState description="没有符合条件的角色" /> }}
           columns={[
-            { title: '角色编码', dataIndex: 'roleCode' },
-            { title: '角色名称', dataIndex: 'roleName' },
+            { title: '角色编码', dataIndex: 'roleCode', width: 180 },
+            { title: '角色名称', dataIndex: 'roleName', width: 180, ellipsis: true },
             {
               title: '内置',
+              width: 90,
               render: (_, row) => (row.builtIn ? <Tag color="blue">是</Tag> : '否'),
             },
-            { title: '权限数', render: (_, row) => row.permissions.length },
+            { title: '权限数', width: 90, render: (_, row) => row.permissions.length },
             {
               title: '操作',
               width: 130,
+              fixed: 'right',
               render: (_, row) => (
                 <Button
                   size="small"

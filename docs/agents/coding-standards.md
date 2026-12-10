@@ -15,3 +15,9 @@
 - 一个测试一个行为，`given / when / then`，期望值手算；领域核心 > 编排 > controller；bug 修复先 RED。
 - 真库用 Testcontainers MySQL，`@Tag("docker")` 默认排除，`-Pintegration-tests` 才跑。
 - 测试类同包镜像，禁平行包；公共基建 `testutil/`，schema 契约测试放根包；集成种子走 Flyway dev seed。
+
+## 验证与提交
+
+- 改完后端：先跑 `mvn test -f backend/pom.xml`；涉接口/DB/Flyway 加 `-Pintegration-tests`。
+- 改完前端：先跑 `npm run typecheck`、`lint`、`test`、`build`。
+- 全部验证通过后再按 `type(scope): 主题` 提交；一次一件事，不带无关文件；默认不 push。
