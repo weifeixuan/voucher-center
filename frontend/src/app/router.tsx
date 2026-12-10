@@ -1,22 +1,25 @@
+import { Spin } from 'antd';
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from '@/shared/layout/AppLayout';
 import RequireAuth from '@/shared/components/RequireAuth';
 import RequirePermission from '@/shared/components/RequirePermission';
-import LoginPage from '@/features/auth/pages/LoginPage';
-import ChangePasswordPage from '@/features/auth/pages/ChangePasswordPage';
-import EventListPage from '@/features/event/pages/EventListPage';
-import EventDetailPage from '@/features/event/pages/EventDetailPage';
-import VoucherListPage from '@/features/voucher/pages/VoucherListPage';
-import VoucherDetailPage from '@/features/voucher/pages/VoucherDetailPage';
-import PushTaskListPage from '@/features/push/pages/PushTaskListPage';
-import TenantsPage from '@/features/system/pages/TenantsPage';
-import UsersPage from '@/features/system/pages/UsersPage';
-import RolesPage from '@/features/system/pages/RolesPage';
-import BooksPage from '@/features/config/pages/BooksPage';
-import AccountsPage from '@/features/config/pages/AccountsPage';
-import RoutesPage from '@/features/config/pages/RoutesPage';
-import TemplatesPage from '@/features/config/pages/TemplatesPage';
 import { useAuth } from '@/shared/auth/auth';
+
+const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
+const ChangePasswordPage = lazy(() => import('@/features/auth/pages/ChangePasswordPage'));
+const EventListPage = lazy(() => import('@/features/event/pages/EventListPage'));
+const EventDetailPage = lazy(() => import('@/features/event/pages/EventDetailPage'));
+const VoucherListPage = lazy(() => import('@/features/voucher/pages/VoucherListPage'));
+const VoucherDetailPage = lazy(() => import('@/features/voucher/pages/VoucherDetailPage'));
+const PushTaskListPage = lazy(() => import('@/features/push/pages/PushTaskListPage'));
+const TenantsPage = lazy(() => import('@/features/system/pages/TenantsPage'));
+const UsersPage = lazy(() => import('@/features/system/pages/UsersPage'));
+const RolesPage = lazy(() => import('@/features/system/pages/RolesPage'));
+const BooksPage = lazy(() => import('@/features/config/pages/BooksPage'));
+const AccountsPage = lazy(() => import('@/features/config/pages/AccountsPage'));
+const RoutesPage = lazy(() => import('@/features/config/pages/RoutesPage'));
+const TemplatesPage = lazy(() => import('@/features/config/pages/TemplatesPage'));
 
 function HomeRedirect() {
   const { auth } = useAuth();
@@ -25,7 +28,14 @@ function HomeRedirect() {
 
 export function AppRoutes() {
   return (
-    <Routes>
+    <Suspense
+      fallback={
+        <div style={{ padding: 48, textAlign: 'center' }}>
+          <Spin />
+        </div>
+      }
+    >
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route
         path="/change-password"
@@ -141,6 +151,7 @@ export function AppRoutes() {
           }
         />
       </Route>
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
