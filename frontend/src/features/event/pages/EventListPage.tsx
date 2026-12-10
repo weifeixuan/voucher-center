@@ -1,13 +1,12 @@
-import { Button, Form, Input, Select, Space, Table, type TableColumnsType } from 'antd';
-import { useState } from 'react';
+import { Form, Input, Select, type TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import StatusTag from '@/shared/components/StatusTag';
-import { usePagination } from '@/shared/hooks/usePagination';
-import { formatDateTime } from '@/shared/utils/format';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { dateTimeColumn, statusColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { getEventMetadata, listEvents } from '@/features/event/api';
 import type { EventListItem, EventQuery } from '@/features/event/types';
 
@@ -23,8 +22,13 @@ interface FilterValues {
 }
 
 const columns: TableColumnsType<EventListItem> = [
-  { title: '来源事件号', dataIndex: 'sourceEventNo', width: 200, ellipsis: true },
-  { title: '来源系统', dataIndex: 'sourceSystem', width: 140 },
+  textColumn<EventListItem>({
+    title: '来源事件号',
+    dataIndex: 'sourceEventNo',
+    width: 200,
+    ellipsis: true,
+  }),
+  textColumn<EventListItem>({ title: '来源系统', dataIndex: 'sourceSystem', width: 140 }),
   {
     title: '业务模型',
     width: 160,
@@ -35,18 +39,21 @@ const columns: TableColumnsType<EventListItem> = [
     width: 180,
     render: (_, row) => `${row.eventTypeDesc}（${row.eventType}）`,
   },
-  { title: '账套', dataIndex: 'bookCode', width: 130 },
-  { title: '业务日期', dataIndex: 'bizDate', width: 120 },
-  { title: '状态', width: 110, render: (_, row) => <StatusTag status={row.status} /> },
-  { title: '凭证号', dataIndex: 'voucherNo', width: 180, render: (value) => value || '-' },
-  { title: '创建时间', dataIndex: 'createTime', width: 160, render: (value) => formatDateTime(value) },
+  textColumn<EventListItem>({ title: '账套', dataIndex: 'bookCode', width: 130 }),
+  textColumn<EventListItem>({ title: '业务日期', dataIndex: 'bizDate', width: 120 }),
+  statusColumn<EventListItem>({ title: '状态', width: 110, value: (row) => row.status }),
+  textColumn<EventListItem>({ title: '凭证号', dataIndex: 'voucherNo', width: 180 }),
+  dateTimeColumn<EventListItem>({
+    title: '创建时间',
+    width: 160,
+    value: (row) => row.createTime,
+  }),
 ];
 
 export default function EventListPage() {
-  const [filters, setFilters] = useState<FilterValues>({});
-  const pagination = usePagination();
+  const list = useListState<FilterValues>();
   const navigate = useNavigate();
-  const query: EventQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: EventQuery = list.query;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['events', query],
     queryFn: () => listEvents(query),
@@ -64,15 +71,10 @@ export default function EventListPage() {
     label: item.desc,
   })) ?? [];
 
-  const handleSearch = (values: FilterValues) => {
-    setFilters(values);
-    pagination.resetPage();
-  };
-
   return (
     <div>
       <PageHeader title="事件查询" />
-      <Form layout="inline" onFinish={handleSearch} style={{ marginBottom: 16, rowGap: 8 }}>
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="sourceSystem" label="来源系统">
           <Input allowClear placeholder="loan-core" />
         </Form.Item>
@@ -115,33 +117,18 @@ export default function EventListPage() {
         <Form.Item name="dateTo" label="到">
           <Input type="date" />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button onClick={() => setFilters({})}>重置</Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table
+        <DataTable
           rowKey="id"
           loading={isLoading}
           columns={columns}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的事件" /> }}
+          emptyText="没有符合条件的事件"
           onRow={(row) => ({ onClick: () => navigate(`/events/${row.id}`) })}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
     </div>

@@ -9,17 +9,19 @@ import {
   Modal,
   Select,
   Space,
-  Table,
   Tag,
   message,
 } from 'antd';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
 import StatusTag from '@/shared/components/StatusTag';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { actionsColumn, moneyColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
+import { formatAmount } from '@/shared/utils/format';
 import { usePermission } from '@/shared/hooks/usePermission';
 import { getEventMetadata } from '@/features/event/api';
 import {
@@ -40,6 +42,7 @@ import type {
   TemplateDetail,
   TemplateListItem,
   TemplateQuery,
+  TrialEntry,
   TrialResult,
 } from '@/features/config/types';
 
@@ -102,20 +105,19 @@ const amountSourceOptions = [
 ];
 
 export default function TemplatesPage() {
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<TemplateDetail | null>(null);
   const [trialTemplate, setTrialTemplate] = useState<TemplateListItem | null>(null);
   const [trialResult, setTrialResult] = useState<TrialResult | null>(null);
   const [form] = Form.useForm<SaveTemplateInput>();
   const [trialForm] = Form.useForm<TrialFormValues>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('template:manage');
   const canPublish = hasPermission('template:publish');
   const bookId = Form.useWatch('acctBookId', form);
-  const query: TemplateQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: TemplateQuery = list.query;
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['templates', query],
@@ -275,14 +277,7 @@ export default function TemplatesPage() {
           ) : undefined
         }
       />
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="templateCode" label="模板编码">
           <Input allowClear />
         </Form.Item>
@@ -309,34 +304,27 @@ export default function TemplatesPage() {
             ]}
           />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<TemplateListItem>
+        <DataTable<TemplateListItem>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的模板" /> }}
+          emptyText="没有符合条件的模板"
           columns={[
-            { title: '模板编码', dataIndex: 'templateCode', width: 180 },
-            { title: '模板名称', dataIndex: 'templateName', width: 220, ellipsis: true },
+            textColumn<TemplateListItem>({
+              title: '模板编码',
+              dataIndex: 'templateCode',
+              width: 180,
+            }),
+            textColumn<TemplateListItem>({
+              title: '模板名称',
+              dataIndex: 'templateName',
+              width: 220,
+              ellipsis: true,
+            }),
             {
               title: '业务模型',
               width: 160,
@@ -347,9 +335,17 @@ export default function TemplatesPage() {
               width: 180,
               render: (_, row) => `${row.eventTypeDesc}（${row.eventTypeCode}）`,
             },
-            { title: '版本', dataIndex: 'version', width: 80 },
-            { title: '凭证字', dataIndex: 'voucherWord', width: 90 },
-            { title: '优先级', dataIndex: 'priority', width: 90 },
+            textColumn<TemplateListItem>({ title: '版本', dataIndex: 'version', width: 80 }),
+            textColumn<TemplateListItem>({
+              title: '凭证字',
+              dataIndex: 'voucherWord',
+              width: 90,
+            }),
+            textColumn<TemplateListItem>({
+              title: '优先级',
+              dataIndex: 'priority',
+              width: 90,
+            }),
             {
               title: '状态',
               width: 130,
@@ -360,11 +356,9 @@ export default function TemplatesPage() {
                 </Space>
               ),
             },
-            {
-              title: '操作',
+            actionsColumn<TemplateListItem>({
               width: 300,
-              fixed: 'right',
-              render: (_, row) => (
+              render: (row) => (
                 <Space wrap>
                   <Button size="small" onClick={() => void openEdit(row)}>
                     {row.status === 'DRAFT' ? '编辑' : '查看'}
@@ -392,15 +386,9 @@ export default function TemplatesPage() {
                   </Button>
                 </Space>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
 
@@ -624,23 +612,31 @@ export default function TemplatesPage() {
               <Tag color={trialResult.status === 'BALANCED' ? 'green' : 'red'}>
                 {trialResult.status === 'BALANCED' ? '借贷平衡' : '试算失败'}
               </Tag>
-              <span>借方：{trialResult.totalDebit ?? '-'}</span>
-              <span>贷方：{trialResult.totalCredit ?? '-'}</span>
+              <span>借方：{formatAmount(trialResult.totalDebit)}</span>
+              <span>贷方：{formatAmount(trialResult.totalCredit)}</span>
               {trialResult.reason !== null && <span>原因：{trialResult.reason}</span>}
             </Space>
-            <Table
+            <DataTable<TrialEntry>
               rowKey="lineNo"
               size="small"
               pagination={false}
-              scroll={{ x: 'max-content' }}
               dataSource={trialResult.entries}
               columns={[
-                { title: '行', dataIndex: 'lineNo' },
-                { title: '方向', dataIndex: 'side' },
-                { title: '科目', render: (_, row) => `${row.accountCode} ${row.accountName}` },
-                { title: '金额', dataIndex: 'amount' },
-                { title: '规则', dataIndex: 'ruleCode' },
-                { title: '摘要', dataIndex: 'summary' },
+                { title: '行', dataIndex: 'lineNo', width: 60 },
+                {
+                  title: '方向',
+                  dataIndex: 'side',
+                  width: 70,
+                  render: (value: string) => (value === 'DEBIT' ? '借' : '贷'),
+                },
+                {
+                  title: '科目',
+                  width: 260,
+                  render: (_, row) => `${row.accountCode} ${row.accountName}`,
+                },
+                moneyColumn<TrialEntry>({ title: '金额', width: 130, value: (row) => row.amount }),
+                { title: '规则', dataIndex: 'ruleCode', width: 90 },
+                { title: '摘要', dataIndex: 'summary', width: 220, ellipsis: true },
               ]}
             />
           </>

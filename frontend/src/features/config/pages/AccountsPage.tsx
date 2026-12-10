@@ -7,15 +7,16 @@ import {
   Popconfirm,
   Select,
   Space,
-  Table,
   message,
 } from 'antd';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { actionsColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import {
   createAccount,
@@ -34,13 +35,12 @@ interface FilterValues {
 
 export default function AccountsPage() {
   const [bookId, setBookId] = useState<number | undefined>();
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [open, setOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   const [form] = Form.useForm<SaveAccountInput>();
   const [importForm] = Form.useForm<{ accounts: string }>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('account:manage');
@@ -53,8 +53,7 @@ export default function AccountsPage() {
       setBookId(metadata.books[0].id);
     }
   }, [bookId, metadata]);
-  const query: AccountQuery | null =
-    bookId === undefined ? null : { bookId, ...filters, page: pagination.page, size: pagination.size };
+  const query: AccountQuery | null = bookId === undefined ? null : { bookId, ...list.query };
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['accounts', query],
     queryFn: () => {
@@ -144,70 +143,44 @@ export default function AccountsPage() {
           options={bookOptions}
           onChange={(value) => {
             setBookId(value);
-            pagination.resetPage();
+            list.resetPage();
           }}
         />
       </Space>
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="accountCode" label="科目编码">
           <Input allowClear />
         </Form.Item>
         <Form.Item name="accountName" label="科目名称">
           <Input allowClear />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<Account>
+        <DataTable<Account>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的科目" /> }}
+          emptyText="没有符合条件的科目"
           columns={[
-            { title: '科目编码', dataIndex: 'accountCode', width: 160 },
-            { title: '科目名称', dataIndex: 'accountName', width: 220, ellipsis: true },
-            {
-              title: '上级科目',
-              dataIndex: 'parentCode',
-              width: 160,
-              render: (value) => value ?? '-',
-            },
-            {
+            textColumn<Account>({ title: '科目编码', dataIndex: 'accountCode', width: 160 }),
+            textColumn<Account>({
+              title: '科目名称',
+              dataIndex: 'accountName',
+              width: 220,
+              ellipsis: true,
+            }),
+            textColumn<Account>({ title: '上级科目', dataIndex: 'parentCode', width: 160 }),
+            textColumn<Account>({
               title: '辅助核算',
               dataIndex: 'assistRequired',
               width: 200,
               ellipsis: true,
-              render: (value) => value ?? '-',
-            },
-            {
-              title: '操作',
+            }),
+            actionsColumn<Account>({
               width: 160,
-              fixed: 'right',
-              render: (_, row) => (
+              render: (row) => (
                 <Space>
                   <Button
                     size="small"
@@ -230,15 +203,9 @@ export default function AccountsPage() {
                   </Popconfirm>
                 </Space>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
       <Drawer

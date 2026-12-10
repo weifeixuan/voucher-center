@@ -1,8 +1,11 @@
-import { Button, Descriptions, Space, Spin, Table, Typography } from 'antd';
+import { Button, Descriptions, Space, Spin, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getVoucher } from '@/features/voucher/api';
+import type { VoucherDetail } from '@/features/voucher/types';
 import PageHeader from '@/shared/components/PageHeader';
+import DataTable from '@/shared/components/DataTable';
+import { moneyColumn, textColumn } from '@/shared/components/columns';
 import ErrorState from '@/shared/components/ErrorState';
 import StatusTag from '@/shared/components/StatusTag';
 import { formatAmount, formatDateTime } from '@/shared/utils/format';
@@ -83,35 +86,57 @@ export default function VoucherDetailPage() {
           </Descriptions>
           <div>
             <Typography.Title level={5}>分录</Typography.Title>
-            <Table
+            <DataTable<VoucherDetail['entries'][number]>
               size="small"
               rowKey="lineNo"
               pagination={false}
-              scroll={{ x: 'max-content' }}
               dataSource={data.entries}
               columns={[
-                { title: '行号', dataIndex: 'lineNo', width: 70 },
-                { title: '摘要', dataIndex: 'summary' },
-                { title: '科目编码', dataIndex: 'accountCode' },
-                { title: '科目名称', dataIndex: 'accountName' },
+                textColumn<VoucherDetail['entries'][number]>({
+                  title: '行号',
+                  dataIndex: 'lineNo',
+                  width: 70,
+                }),
+                textColumn<VoucherDetail['entries'][number]>({
+                  title: '摘要',
+                  dataIndex: 'summary',
+                  width: 220,
+                  ellipsis: true,
+                }),
+                textColumn<VoucherDetail['entries'][number]>({
+                  title: '科目编码',
+                  dataIndex: 'accountCode',
+                  width: 120,
+                }),
+                textColumn<VoucherDetail['entries'][number]>({
+                  title: '科目名称',
+                  dataIndex: 'accountName',
+                  width: 160,
+                }),
                 {
                   title: '方向',
                   dataIndex: 'side',
+                  width: 70,
                   render: (value: string) => (value === 'DEBIT' ? '借' : '贷'),
                 },
-                {
+                moneyColumn<VoucherDetail['entries'][number]>({
                   title: '金额',
-                  dataIndex: 'amount',
-                  align: 'right',
-                  render: (value: number) => formatAmount(value),
-                },
+                  width: 130,
+                  value: (row) => row.amount,
+                }),
                 {
                   title: '辅助核算',
                   dataIndex: 'assists',
+                  width: 220,
+                  ellipsis: true,
                   render: (assists: { type: string; code: string; name: string }[]) =>
                     assists.map((item) => `${item.type}:${item.name}`).join('，') || '-',
                 },
-                { title: '规则编码', dataIndex: 'ruleCode', render: (value) => value ?? '-' },
+                textColumn<VoucherDetail['entries'][number]>({
+                  title: '规则编码',
+                  dataIndex: 'ruleCode',
+                  width: 110,
+                }),
               ]}
             />
           </div>

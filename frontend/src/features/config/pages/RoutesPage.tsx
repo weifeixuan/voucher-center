@@ -6,15 +6,16 @@ import {
   Popconfirm,
   Select,
   Space,
-  Table,
   message,
 } from 'antd';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { actionsColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import {
   createRoute,
@@ -34,11 +35,10 @@ interface FilterValues {
 
 export default function RoutesPage() {
   const [bookId, setBookId] = useState<number | undefined>();
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<AccountRoute | null>(null);
   const [form] = Form.useForm<SaveRouteInput>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('account:manage');
@@ -61,8 +61,7 @@ export default function RoutesPage() {
       setBookId(metadata.books[0].id);
     }
   }, [bookId, metadata]);
-  const query: RouteQuery | null =
-    bookId === undefined ? null : { bookId, ...filters, page: pagination.page, size: pagination.size };
+  const query: RouteQuery | null = bookId === undefined ? null : { bookId, ...list.query };
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['routes', query],
     queryFn: () => {
@@ -137,18 +136,11 @@ export default function RoutesPage() {
           options={bookOptions}
           onChange={(value) => {
             setBookId(value);
-            pagination.resetPage();
+            list.resetPage();
           }}
         />
       </Space>
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="routeDimCode" label="路由维度">
           <Input allowClear placeholder="PRODUCT" />
         </Form.Item>
@@ -158,40 +150,34 @@ export default function RoutesPage() {
         <Form.Item name="accountCode" label="科目编码">
           <Input allowClear />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<AccountRoute>
+        <DataTable<AccountRoute>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的科目路由" /> }}
+          emptyText="没有符合条件的科目路由"
           columns={[
-            { title: '路由维度', dataIndex: 'routeDimCode', width: 140 },
-            { title: '维度值编码', dataIndex: 'dimValueCode', width: 180 },
-            { title: '科目编码', dataIndex: 'accountCode', width: 160 },
-            {
-              title: '操作',
+            textColumn<AccountRoute>({
+              title: '路由维度',
+              dataIndex: 'routeDimCode',
+              width: 140,
+            }),
+            textColumn<AccountRoute>({
+              title: '维度值编码',
+              dataIndex: 'dimValueCode',
+              width: 180,
+            }),
+            textColumn<AccountRoute>({
+              title: '科目编码',
+              dataIndex: 'accountCode',
               width: 160,
-              fixed: 'right',
-              render: (_, row) => (
+            }),
+            actionsColumn<AccountRoute>({
+              width: 160,
+              render: (row) => (
                 <Space>
                   <Button
                     size="small"
@@ -214,15 +200,9 @@ export default function RoutesPage() {
                   </Popconfirm>
                 </Space>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
       <Modal

@@ -1,11 +1,12 @@
-import { Button, Drawer, Form, Input, Select, Space, Table, message } from 'antd';
+import { Button, Drawer, Form, Input, Select, Space, message } from 'antd';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import StatusTag from '@/shared/components/StatusTag';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { actionsColumn, statusColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import { createBook, getBookMetadata, listBooks, updateBook } from '@/features/config/api';
 import type { Book, BookQuery, SaveBookInput } from '@/features/config/types';
@@ -18,15 +19,14 @@ interface FilterValues {
 }
 
 export default function BooksPage() {
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Book | null>(null);
   const [form] = Form.useForm<SaveBookInput>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('book:manage');
-  const query: BookQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: BookQuery = list.query;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['books', query],
     queryFn: () => listBooks(query),
@@ -78,14 +78,7 @@ export default function BooksPage() {
           ) : undefined
         }
       />
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="bookCode" label="账套编码">
           <Input allowClear />
         </Form.Item>
@@ -105,41 +98,28 @@ export default function BooksPage() {
             ]}
           />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<Book>
+        <DataTable<Book>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的账套" /> }}
+          emptyText="没有符合条件的账套"
           columns={[
-            { title: '账套编码', dataIndex: 'bookCode', width: 160 },
-            { title: '账套名称', dataIndex: 'bookName', width: 220, ellipsis: true },
-            { title: '目标平台', dataIndex: 'targetSystemDesc', width: 120 },
-            { title: '状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
-            {
-              title: '操作',
+            textColumn<Book>({ title: '账套编码', dataIndex: 'bookCode', width: 160 }),
+            textColumn<Book>({
+              title: '账套名称',
+              dataIndex: 'bookName',
+              width: 220,
+              ellipsis: true,
+            }),
+            textColumn<Book>({ title: '目标平台', dataIndex: 'targetSystemDesc', width: 120 }),
+            statusColumn<Book>({ title: '状态', width: 100, value: (row) => row.status }),
+            actionsColumn<Book>({
               width: 90,
-              fixed: 'right',
-              render: (_, row) => (
+              render: (row) => (
                 <Button
                   size="small"
                   disabled={!canManage}
@@ -152,15 +132,9 @@ export default function BooksPage() {
                   编辑
                 </Button>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
       <Drawer

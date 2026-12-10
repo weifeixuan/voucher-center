@@ -1,11 +1,17 @@
-import { Button, Form, Input, Modal, Popconfirm, Select, Space, Table, message } from 'antd';
+import { Button, Form, Input, Modal, Popconfirm, Select, message } from 'antd';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import StatusTag from '@/shared/components/StatusTag';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import {
+  actionsColumn,
+  dateTimeColumn,
+  statusColumn,
+  textColumn,
+} from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import {
   createTenant,
@@ -21,14 +27,13 @@ interface FilterValues {
 }
 
 export default function TenantsPage() {
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm<CreateTenantInput>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('platform:tenant:manage');
-  const query: TenantQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: TenantQuery = list.query;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['tenants', query],
     queryFn: () => listTenants(query),
@@ -64,14 +69,7 @@ export default function TenantsPage() {
           ) : undefined
         }
       />
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="tenantCode" label="租户编码">
           <Input allowClear />
         </Form.Item>
@@ -88,41 +86,32 @@ export default function TenantsPage() {
             ]}
           />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<Tenant>
+        <DataTable<Tenant>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的租户" /> }}
+          emptyText="没有符合条件的租户"
           columns={[
-            { title: '租户编码', dataIndex: 'tenantCode', width: 160 },
-            { title: '租户名称', dataIndex: 'tenantName', width: 220, ellipsis: true },
-            { title: '状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
-            { title: '创建时间', dataIndex: 'createTime', width: 180 },
-            {
-              title: '操作',
+            textColumn<Tenant>({ title: '租户编码', dataIndex: 'tenantCode', width: 160 }),
+            textColumn<Tenant>({
+              title: '租户名称',
+              dataIndex: 'tenantName',
+              width: 220,
+              ellipsis: true,
+            }),
+            statusColumn<Tenant>({ title: '状态', width: 100, value: (row) => row.status }),
+            dateTimeColumn<Tenant>({
+              title: '创建时间',
+              width: 180,
+              value: (row) => row.createTime,
+            }),
+            actionsColumn<Tenant>({
               width: 130,
-              fixed: 'right',
-              render: (_, row) => (
+              render: (row) => (
                 <Popconfirm
                   title={row.status === 'ENABLED' ? '确认停用租户？' : '确认启用租户？'}
                   onConfirm={() =>
@@ -137,15 +126,9 @@ export default function TenantsPage() {
                   </Button>
                 </Popconfirm>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
       <Modal

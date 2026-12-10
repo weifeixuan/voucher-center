@@ -1,12 +1,14 @@
-import { Button, Collapse, Descriptions, Space, Spin, Table, Typography } from 'antd';
+import { Button, Collapse, Descriptions, Space, Spin, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getEvent } from '@/features/event/api';
+import type { EventDetail } from '@/features/event/types';
 import PageHeader from '@/shared/components/PageHeader';
+import DataTable from '@/shared/components/DataTable';
+import { moneyColumn, textColumn } from '@/shared/components/columns';
 import ErrorState from '@/shared/components/ErrorState';
 import StatusTag from '@/shared/components/StatusTag';
 import { usePermission } from '@/shared/hooks/usePermission';
-import { formatAmount } from '@/shared/utils/format';
 
 export default function EventDetailPage() {
   const { id } = useParams();
@@ -72,35 +74,48 @@ export default function EventDetailPage() {
           </Descriptions>
           <div>
             <Typography.Title level={5}>金额项</Typography.Title>
-            <Table
+            <DataTable
               size="small"
               rowKey="item"
               pagination={false}
-              scroll={{ x: 'max-content' }}
               dataSource={data.amounts}
               columns={[
-                { title: '金额项', dataIndex: 'item' },
-                {
+                textColumn<EventDetail['amounts'][number]>({
+                  title: '金额项',
+                  dataIndex: 'item',
+                  width: 200,
+                }),
+                moneyColumn<EventDetail['amounts'][number]>({
                   title: '金额',
-                  dataIndex: 'amount',
-                  align: 'right',
-                  render: (value: number) => formatAmount(value),
-                },
+                  width: 160,
+                  value: (row) => row.amount,
+                }),
               ]}
             />
           </div>
           <div>
             <Typography.Title level={5}>维度</Typography.Title>
-            <Table
+            <DataTable
               size="small"
               rowKey={(row) => `${row.code}:${row.valueCode}`}
               pagination={false}
-              scroll={{ x: 'max-content' }}
               dataSource={data.dimensions}
               columns={[
-                { title: '维度', dataIndex: 'code' },
-                { title: '值编码', dataIndex: 'valueCode' },
-                { title: '值名称', dataIndex: 'valueName' },
+                textColumn<EventDetail['dimensions'][number]>({
+                  title: '维度',
+                  dataIndex: 'code',
+                  width: 160,
+                }),
+                textColumn<EventDetail['dimensions'][number]>({
+                  title: '值编码',
+                  dataIndex: 'valueCode',
+                  width: 200,
+                }),
+                textColumn<EventDetail['dimensions'][number]>({
+                  title: '值名称',
+                  dataIndex: 'valueName',
+                  width: 220,
+                }),
               ]}
             />
           </div>

@@ -1,16 +1,20 @@
-import { Button, Form, Input, Select, Space, Table, type TableColumnsType } from 'antd';
-import { useState } from 'react';
+import { Button, Form, Input, Select, type TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import StatusTag from '@/shared/components/StatusTag';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import {
+  actionsColumn,
+  moneyColumn,
+  statusColumn,
+  textColumn,
+} from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import { listVouchers } from '@/features/voucher/api';
 import type { VoucherListItem, VoucherQuery } from '@/features/voucher/types';
-import { formatAmount } from '@/shared/utils/format';
 
 interface FilterValues {
   bookCode?: string;
@@ -21,56 +25,46 @@ interface FilterValues {
 }
 
 const columns: TableColumnsType<VoucherListItem> = [
-  { title: '凭证号', dataIndex: 'voucherNo', width: 180 },
-  { title: '账套', dataIndex: 'bookCode', width: 130 },
-  { title: '凭证字', dataIndex: 'voucherWord', width: 80 },
-  { title: '记账日期', dataIndex: 'postingDate', width: 120 },
-  {
-    title: '借方合计',
-    dataIndex: 'totalDebit',
-    width: 130,
-    align: 'right',
-    render: (value: number) => formatAmount(value),
-  },
-  {
-    title: '贷方合计',
-    dataIndex: 'totalCredit',
-    width: 130,
-    align: 'right',
-    render: (value: number) => formatAmount(value),
-  },
-  { title: '分录数', dataIndex: 'entryCount', width: 90 },
-  { title: '凭证状态', width: 100, render: (_, row) => <StatusTag status={row.status} /> },
-  { title: '推送状态', width: 110, render: (_, row) => <StatusTag status={row.pushStatus} /> },
-  { title: '摘要', dataIndex: 'summary', width: 220, ellipsis: true },
+  textColumn<VoucherListItem>({ title: '凭证号', dataIndex: 'voucherNo', width: 180 }),
+  textColumn<VoucherListItem>({ title: '账套', dataIndex: 'bookCode', width: 130 }),
+  textColumn<VoucherListItem>({ title: '凭证字', dataIndex: 'voucherWord', width: 80 }),
+  textColumn<VoucherListItem>({ title: '记账日期', dataIndex: 'postingDate', width: 120 }),
+  moneyColumn<VoucherListItem>({ title: '借方合计', width: 130, value: (row) => row.totalDebit }),
+  moneyColumn<VoucherListItem>({ title: '贷方合计', width: 130, value: (row) => row.totalCredit }),
+  textColumn<VoucherListItem>({ title: '分录数', dataIndex: 'entryCount', width: 90 }),
+  statusColumn<VoucherListItem>({ title: '凭证状态', width: 100, value: (row) => row.status }),
+  statusColumn<VoucherListItem>({
+    title: '推送状态',
+    width: 110,
+    value: (row) => row.pushStatus,
+  }),
+  textColumn<VoucherListItem>({
+    title: '摘要',
+    dataIndex: 'summary',
+    width: 220,
+    ellipsis: true,
+  }),
 ];
 
 export default function VoucherListPage() {
   const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState<FilterValues>(() => ({
+  const list = useListState<FilterValues>({
     voucherNo: searchParams.get('voucherNo') ?? undefined,
-  }));
-  const pagination = usePagination();
+  });
   const navigate = useNavigate();
   const { hasPermission } = usePermission();
-  const query: VoucherQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: VoucherQuery = list.query;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['vouchers', query],
     queryFn: () => listVouchers(query),
   });
 
-  const handleSearch = (values: FilterValues) => {
-    setFilters(values);
-    pagination.resetPage();
-  };
   const columnsWithActions: TableColumnsType<VoucherListItem> = hasPermission('push:view')
     ? [
         ...columns,
-        {
-          title: '操作',
+        actionsColumn<VoucherListItem>({
           width: 110,
-          fixed: 'right',
-          render: (_, row) => (
+          render: (row) => (
             <Button
               size="small"
               onClick={(event) => {
@@ -81,14 +75,14 @@ export default function VoucherListPage() {
               推送任务
             </Button>
           ),
-        },
+        }),
       ]
     : columns;
 
   return (
     <div>
       <PageHeader title="凭证查询" />
-      <Form layout="inline" onFinish={handleSearch} style={{ marginBottom: 16, rowGap: 8 }}>
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="bookCode" label="账套">
           <Input allowClear placeholder="MOCK001" />
         </Form.Item>
@@ -112,33 +106,18 @@ export default function VoucherListPage() {
         <Form.Item name="postingDateTo" label="到">
           <Input type="date" />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button onClick={() => setFilters({})}>重置</Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table
+        <DataTable
           rowKey="id"
           loading={isLoading}
           columns={columnsWithActions}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的凭证" /> }}
+          emptyText="没有符合条件的凭证"
           onRow={(row) => ({ onClick: () => navigate(`/vouchers/${row.id}`) })}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
     </div>

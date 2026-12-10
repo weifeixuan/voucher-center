@@ -1,10 +1,12 @@
-import { Button, Checkbox, Form, Input, Modal, Space, Table, Tag, message } from 'antd';
+import { Button, Checkbox, Form, Input, Modal, Space, Tag, message } from 'antd';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '@/shared/components/PageHeader';
-import EmptyState from '@/shared/components/EmptyState';
 import ErrorState from '@/shared/components/ErrorState';
-import { usePagination } from '@/shared/hooks/usePagination';
+import FilterBar from '@/shared/components/FilterBar';
+import DataTable from '@/shared/components/DataTable';
+import { actionsColumn, textColumn } from '@/shared/components/columns';
+import { useListState } from '@/shared/hooks/useListState';
 import { usePermission } from '@/shared/hooks/usePermission';
 import {
   createRole,
@@ -20,16 +22,15 @@ interface FilterValues {
 }
 
 export default function RolesPage() {
-  const [filters, setFilters] = useState<FilterValues>({});
+  const list = useListState<FilterValues>();
   const [createOpen, setCreateOpen] = useState(false);
   const [permissionRole, setPermissionRole] = useState<Role | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [form] = Form.useForm<CreateRoleInput>();
-  const pagination = usePagination();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermission();
   const canManage = hasPermission('system:role:manage');
-  const query: RoleQuery = { ...filters, page: pagination.page, size: pagination.size };
+  const query: RoleQuery = list.query;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['roles', query],
     queryFn: () => listRoles(query),
@@ -75,59 +76,39 @@ export default function RolesPage() {
           ) : undefined
         }
       />
-      <Form
-        layout="inline"
-        onFinish={(values: FilterValues) => {
-          setFilters(values);
-          pagination.resetPage();
-        }}
-        style={{ marginBottom: 16, rowGap: 8 }}
-      >
+      <FilterBar<FilterValues> onSearch={list.search} onReset={list.reset}>
         <Form.Item name="roleCode" label="角色编码">
           <Input allowClear />
         </Form.Item>
         <Form.Item name="roleName" label="角色名称">
           <Input allowClear />
         </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setFilters({});
-                pagination.resetPage();
-              }}
-            >
-              重置
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
+      </FilterBar>
       {error !== null ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <Table<Role>
+        <DataTable<Role>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.items ?? []}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <EmptyState description="没有符合条件的角色" /> }}
+          emptyText="没有符合条件的角色"
           columns={[
-            { title: '角色编码', dataIndex: 'roleCode', width: 180 },
-            { title: '角色名称', dataIndex: 'roleName', width: 180, ellipsis: true },
+            textColumn<Role>({ title: '角色编码', dataIndex: 'roleCode', width: 180 }),
+            textColumn<Role>({
+              title: '角色名称',
+              dataIndex: 'roleName',
+              width: 180,
+              ellipsis: true,
+            }),
             {
               title: '内置',
               width: 90,
               render: (_, row) => (row.builtIn ? <Tag color="blue">是</Tag> : '否'),
             },
             { title: '权限数', width: 90, render: (_, row) => row.permissions.length },
-            {
-              title: '操作',
+            actionsColumn<Role>({
               width: 130,
-              fixed: 'right',
-              render: (_, row) => (
+              render: (row) => (
                 <Button
                   size="small"
                   disabled={!canManage || row.builtIn}
@@ -139,15 +120,9 @@ export default function RolesPage() {
                   编辑权限
                 </Button>
               ),
-            },
+            }),
           ]}
-          pagination={{
-            current: pagination.page,
-            pageSize: pagination.size,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            onChange: pagination.onChange,
-          }}
+          pagination={list.pagination(data?.total ?? 0)}
         />
       )}
 
